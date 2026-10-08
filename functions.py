@@ -83,72 +83,51 @@ def imshow_stokes_vector(wavefront, title=""):
     plt.suptitle(title)
     plt.show()
 
-
-def imshow_intensity_and_phase_oud(wf, title=""):
+def imshow_intensity_and_phase(wf, title="", filename=""):
     '''
-    Niet getest voor partially polarized light
+    Niet echt getest voor partially polarized light
     '''
     if wf.is_partially_polarized:
         print("jsyk this might not work for a partially polarized wavefront")
     
     ncols = 2
-    if wf.is_polarized:
+    if wf.is_partially_polarized:
+        ncols = 5
+    elif wf.is_polarized:
         ncols = 3
     
-    fig, axes = plt.subplots(ncols=ncols)
+    fig, axes = plt.subplots(ncols=ncols, layout='compressed',figsize=(3*ncols,3))
 
     axes[0].set_title('log(Intensity)')
-    ax = hc.imshow_field(np.log10(wf.intensity), vmin=-5, vmax=0, cmap='inferno', ax=axes[0])
-    fig.colorbar(ax, fraction=0.046, pad=0.04)
+    img = hc.imshow_field(np.log10(wf.intensity), cmap='inferno', ax=axes[0])
+    fig.colorbar(img, ax=axes[0])
     
-    if wf.is_polarized:
+    if wf.is_partially_polarized:
+        axes[1].set_title('Phase (1)')
+        img = hc.imshow_field(wf.phase[0,0], vmin=-np.pi, vmax=np.pi, cmap='RdBu', ax=axes[1])
+        fig.colorbar(img, ax=axes[1])
+        axes[2].set_title('Phase (2)')
+        img = hc.imshow_field(wf.phase[0,1], vmin=-np.pi, vmax=np.pi, cmap='RdBu', ax=axes[2])
+        fig.colorbar(img, ax=axes[2])
+        axes[3].set_title('Phase (3)')
+        img = hc.imshow_field(wf.phase[1,0], vmin=-np.pi, vmax=np.pi, cmap='RdBu', ax=axes[3])
+        fig.colorbar(img, ax=axes[3])
+        axes[4].set_title('Phase (4)')
+        img = hc.imshow_field(wf.phase[1,1], vmin=-np.pi, vmax=np.pi, cmap='RdBu', ax=axes[4])
+        fig.colorbar(img, ax=axes[4])
+
+    elif wf.is_polarized:
         axes[1].set_title('Phase (1)')
         axes[2].set_title('Phase (2)')
-        ax = hc.imshow_field(wf.phase[0], cmap='RdBu', ax=axes[1])
-        fig.colorbar(ax, fraction=0.046, pad=0.04)
-        ax = hc.imshow_field(wf.phase[1], cmap='RdBu', ax=axes[2])
-        fig.colorbar(ax, fraction=0.046, pad=0.04)
+        img = hc.imshow_field(wf.phase[0], vmin=-np.pi, vmax=np.pi, cmap='RdBu', ax=axes[1])
+        fig.colorbar(img, ax=axes[1])
+
+        img = hc.imshow_field(wf.phase[1], vmin=-np.pi, vmax=np.pi, cmap='RdBu', ax=axes[2])
+        fig.colorbar(img, ax=axes[2])
     else:
         axes[1].set_title('Phase')
-        ax = hc.imshow_field(wf.phase, cmap='RdBu', ax=axes[1])
-        fig.colorbar(ax, fraction=0.046, pad=0.04)
-
-    plt.suptitle(title)
-    plt.show()
-
-
-
-def imshow_intensity_and_phase(wf, title="", filename=None):
-    '''
-    Niet getest voor partially polarized light
-    '''
-    if wf.is_partially_polarized:
-        print("jsyk this might not work for a partially polarized wavefront")
-    
-    ncols = 2
-    if wf.is_polarized:
-        ncols = 3
-    
-    plt.subplot(1,ncols, 1)
-    plt.title('log(Intensity)')
-    hc.imshow_field(np.log10(wf.intensity), cmap='inferno')
-    plt.colorbar()
-
-    if wf.is_polarized:
-        plt.subplot(1,ncols, 2)
-        plt.title('Phase (1)')
-        hc.imshow_field(wf.phase[0], vmin=-np.pi, vmax=np.pi, cmap='RdBu')
-        plt.colorbar()
-
-        plt.subplot(1,ncols,3)
-        plt.title('Phase (2)')
-        hc.imshow_field(wf.phase[1], vmin=-np.pi, vmax=np.pi, cmap='RdBu')
-        plt.colorbar()
-    else:
-        plt.subplot(1,ncols, 2)
-        plt.title('Phase')
-        hc.imshow_field(wf.phase, vmin=-np.pi, vmax=np.pi, cmap='RdBu')
-        plt.colorbar()
+        img = hc.imshow_field(wf.phase, vmin=-np.pi, vmax=np.pi, cmap='RdBu', ax=axes[1])
+        fig.colorbar(img, ax=axes[1])
 
     plt.suptitle(title)
     if filename:
