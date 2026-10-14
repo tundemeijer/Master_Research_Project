@@ -191,6 +191,6 @@ def imshow_intensity_and_phase(field, title="", filename=""):
 
     else:
         raise NotImplementedError(
-            "This function currently only works for Wavefront and OldStyleField objects"
+            "This function does not currently support that type of input"
         )
 
