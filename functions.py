@@ -85,6 +85,7 @@ def imshow_stokes_vector(wavefront, title=""):
 
 def imshow_intensity_and_phase_wavefront(wf, title="", filename=""):
     '''
+    Plot intensity and phase of a Wavefront
     Niet echt getest voor partially polarized light
     '''
     if wf.is_partially_polarized:
@@ -98,8 +99,8 @@ def imshow_intensity_and_phase_wavefront(wf, title="", filename=""):
     
     fig, axes = plt.subplots(ncols=ncols, layout='compressed',figsize=(3*ncols,3))
 
-    axes[0].set_title('log(Intensity)')
-    img = hc.imshow_field(np.log10(wf.intensity), cmap='inferno', ax=axes[0])
+    axes[0].set_title('Intensity')
+    img = hc.imshow_field((wf.intensity), cmap='inferno', ax=axes[0])
     fig.colorbar(img, ax=axes[0])
     
     if wf.is_partially_polarized:
@@ -137,7 +138,7 @@ def imshow_intensity_and_phase_wavefront(wf, title="", filename=""):
 
 def imshow_intensity_and_phase_electric_field(ef, title="", filename=""):
     '''
-    Niet echt getest voor partially polarized light
+    Plot intensity and phase of an electric field
     '''
     ncols = 2
     fig, axes = plt.subplots(ncols=ncols, layout='compressed',figsize=(3*ncols,3))
@@ -159,7 +160,7 @@ def imshow_intensity_and_phase_electric_field(ef, title="", filename=""):
 
 def imshow_intensity_and_phase(field, title="", filename=""):
     '''
-    Niet echt getest voor partially polarized light
+    Plot intensity and phase of a Wavefront or Field
     '''
 
     if field.__class__.__name__ == "OldStyleField":
