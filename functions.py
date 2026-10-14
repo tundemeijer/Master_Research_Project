@@ -168,3 +168,8 @@ def imshow_intensity_and_phase(field, title="", filename=""):
 
     elif field.__class__.__name__ == "Wavefront":
         return imshow_intensity_and_phase_wavefront(field, title, filename)
+
+    else:
+        raise NotImplementedError(
+            "This function currently only works for Wavefront and OldStyleField objects"
+        )
