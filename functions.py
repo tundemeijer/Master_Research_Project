@@ -176,6 +176,7 @@ def imshow_intensity_and_phase_complex128_ndarray(field, title="", filename=""):
         plt.savefig(filename)
     plt.show()
 
+
 def imshow_intensity_and_phase(field, title="", filename=""):
     '''
     Plot intensity and phase of a Wavefront or Field
@@ -187,7 +188,7 @@ def imshow_intensity_and_phase(field, title="", filename=""):
     elif field.__class__.__name__ == "Wavefront":
         return imshow_intensity_and_phase_wavefront(field, title, filename)
     elif field.__class__.__name__ == "ndarray" and field.dtype == "complex128":
-        return imshow_intensity_and_phase_complex128_ndarray(field, title="", filename="")
+        return imshow_intensity_and_phase_complex128_ndarray(field, title, filename)
 
     else:
         raise NotImplementedError(
