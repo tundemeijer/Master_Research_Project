@@ -138,7 +138,7 @@ def imshow_intensity_and_phase_wavefront(wf, title="", filename=""):
 
 def imshow_intensity_and_phase_electric_field(ef, title="", filename=""):
     '''
-    Plot intensity and phase of an electric field
+    Plot intensity and phase of an electric field, given as an OldStyleField object
     '''
     ncols = 2
     fig, axes = plt.subplots(ncols=ncols, layout='compressed',figsize=(3*ncols,3))
@@ -156,7 +156,25 @@ def imshow_intensity_and_phase_electric_field(ef, title="", filename=""):
         plt.savefig(filename)
     plt.show()
 
+def imshow_intensity_and_phase_complex128_ndarray(field, title="", filename=""):
+    '''
+    Plot intensity and phase of an electric field, given as a complex numpy array
+    '''
+    ncols = 2
+    fig, axes = plt.subplots(ncols=ncols, layout='compressed',figsize=(3*ncols,3))
 
+    axes[0].set_title('Intensity')
+    img = axes[0].imshow(np.abs(field), cmap='inferno')
+    fig.colorbar(img, ax=axes[0])
+
+    axes[1].set_title('Phase')
+    img = axes[1].imshow(np.angle(field), vmin=-np.pi, vmax=np.pi, cmap='RdBu')
+    fig.colorbar(img, ax=axes[1])
+
+    plt.suptitle(title)
+    if filename:
+        plt.savefig(filename)
+    plt.show()
 
 def imshow_intensity_and_phase(field, title="", filename=""):
     '''
@@ -168,8 +186,11 @@ def imshow_intensity_and_phase(field, title="", filename=""):
 
     elif field.__class__.__name__ == "Wavefront":
         return imshow_intensity_and_phase_wavefront(field, title, filename)
+    elif field.__class__.__name__ == "ndarray" and field.dtype == "complex128":
+        return imshow_intensity_and_phase_complex128_ndarray(field, title="", filename="")
 
     else:
         raise NotImplementedError(
             "This function currently only works for Wavefront and OldStyleField objects"
         )
+
