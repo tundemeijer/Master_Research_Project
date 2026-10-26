@@ -83,7 +83,7 @@ def imshow_stokes_vector(wavefront, title=""):
     plt.suptitle(title)
     plt.show()
 
-def imshow_intensity_and_phase_wavefront(wf, title="", filename=""):
+def imshow_intensity_and_phase_wavefront(wf, title="", filename="", show=True):
     '''
     Plot intensity and phase of a Wavefront
     Niet echt getest voor partially polarized light
@@ -132,11 +132,13 @@ def imshow_intensity_and_phase_wavefront(wf, title="", filename=""):
 
     plt.suptitle(title)
     if filename:
-        plt.savefig(filename)
-    plt.show()
+        plt.savefig(filename, dpi=450)
+    if show:
+        plt.show()
+    plt.close()
 
 
-def imshow_intensity_and_phase_electric_field(ef, title="", filename=""):
+def imshow_intensity_and_phase_electric_field(ef, title="", filename="", show=True):
     '''
     Plot intensity and phase of an electric field, given as an OldStyleField object
     '''
@@ -153,10 +155,12 @@ def imshow_intensity_and_phase_electric_field(ef, title="", filename=""):
 
     plt.suptitle(title)
     if filename:
-        plt.savefig(filename)
-    plt.show()
+        plt.savefig(filename, dpi=450)
+    if show:
+        plt.show()
+    plt.close()
 
-def imshow_intensity_and_phase_complex128_ndarray(field, title="", filename=""):
+def imshow_intensity_and_phase_complex128_ndarray(field, title="", filename="", show=True):
     '''
     Plot intensity and phase of an electric field, given as a complex numpy array
     '''
@@ -173,22 +177,24 @@ def imshow_intensity_and_phase_complex128_ndarray(field, title="", filename=""):
 
     plt.suptitle(title)
     if filename:
-        plt.savefig(filename)
-    plt.show()
+        plt.savefig(filename, dpi=450)
+    if show:
+        plt.show()
+    plt.close()
 
 
-def imshow_intensity_and_phase(field, title="", filename=""):
+def imshow_intensity_and_phase(field, title="", filename="", show=True):
     '''
     Plot intensity and phase of a Wavefront or Field
     '''
 
     if field.__class__.__name__ == "OldStyleField":
-        return imshow_intensity_and_phase_electric_field(field, title, filename)
+        return imshow_intensity_and_phase_electric_field(field, title, filename, show)
 
     elif field.__class__.__name__ == "Wavefront":
-        return imshow_intensity_and_phase_wavefront(field, title, filename)
+        return imshow_intensity_and_phase_wavefront(field, title, filename, show)
     elif field.__class__.__name__ == "ndarray" and field.dtype == "complex128":
-        return imshow_intensity_and_phase_complex128_ndarray(field, title, filename)
+        return imshow_intensity_and_phase_complex128_ndarray(field, title, filename, show)
 
     else:
         raise NotImplementedError(
