@@ -97,7 +97,7 @@ def imshow_intensity_and_phase_wavefront(wf, title="", filename=""):
     elif wf.is_polarized:
         ncols = 3
     
-    fig, axes = plt.subplots(ncols=ncols, layout='compressed',figsize=(3*ncols,3))
+    fig, axes = plt.subplots(ncols=ncols, layout='compressed',figsize=(4*ncols,4))
 
     axes[0].set_title('Intensity')
     img = hc.imshow_field((wf.intensity), cmap='inferno', ax=axes[0])
@@ -141,7 +141,7 @@ def imshow_intensity_and_phase_electric_field(ef, title="", filename=""):
     Plot intensity and phase of an electric field, given as an OldStyleField object
     '''
     ncols = 2
-    fig, axes = plt.subplots(ncols=ncols, layout='compressed',figsize=(3*ncols,3))
+    fig, axes = plt.subplots(ncols=ncols, layout='compressed',figsize=(4*ncols,4))
 
     axes[0].set_title('Intensity')
     img = hc.imshow_field(np.abs(ef), cmap='inferno', ax=axes[0])
@@ -161,7 +161,7 @@ def imshow_intensity_and_phase_complex128_ndarray(field, title="", filename=""):
     Plot intensity and phase of an electric field, given as a complex numpy array
     '''
     ncols = 2
-    fig, axes = plt.subplots(ncols=ncols, layout='compressed',figsize=(3*ncols,3))
+    fig, axes = plt.subplots(ncols=ncols, layout='compressed',figsize=(4*ncols,4))
 
     axes[0].set_title('Intensity')
     img = axes[0].imshow(np.abs(field), cmap='inferno')
