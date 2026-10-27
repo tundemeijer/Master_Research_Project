@@ -83,7 +83,7 @@ def imshow_stokes_vector(wavefront, title=""):
     plt.suptitle(title)
     plt.show()
 
-def imshow_intensity_and_phase_wavefront(wf, title="", filename="", show=True):
+def imshow_intensity_and_phase_wavefront(wf, title="", filename="", show=True, vminI=None, vmaxI=None):
     '''
     Plot intensity and phase of a Wavefront
     Niet echt getest voor partially polarized light
@@ -100,7 +100,7 @@ def imshow_intensity_and_phase_wavefront(wf, title="", filename="", show=True):
     fig, axes = plt.subplots(ncols=ncols, layout='compressed',figsize=(4*ncols,4))
 
     axes[0].set_title('Intensity')
-    img = hc.imshow_field((wf.intensity), cmap='inferno', ax=axes[0])
+    img = hc.imshow_field((wf.intensity), vmin=vminI, vmax=vmaxI, cmap='inferno', ax=axes[0])
     fig.colorbar(img, ax=axes[0])
     
     if wf.is_partially_polarized:
@@ -138,7 +138,7 @@ def imshow_intensity_and_phase_wavefront(wf, title="", filename="", show=True):
     plt.close()
 
 
-def imshow_intensity_and_phase_electric_field(ef, title="", filename="", show=True):
+def imshow_intensity_and_phase_electric_field(ef, title="", filename="", show=True, vminI=None, vmaxI=None):
     '''
     Plot intensity and phase of an electric field, given as an OldStyleField object
     '''
@@ -146,7 +146,7 @@ def imshow_intensity_and_phase_electric_field(ef, title="", filename="", show=Tr
     fig, axes = plt.subplots(ncols=ncols, layout='compressed',figsize=(4*ncols,4))
 
     axes[0].set_title('Intensity')
-    img = hc.imshow_field(np.abs(ef), cmap='inferno', ax=axes[0])
+    img = hc.imshow_field(np.abs(ef), vmin=vminI, vmax=vmaxI, cmap='inferno', ax=axes[0])
     fig.colorbar(img, ax=axes[0])
 
     axes[1].set_title('Phase')
@@ -160,7 +160,7 @@ def imshow_intensity_and_phase_electric_field(ef, title="", filename="", show=Tr
         plt.show()
     plt.close()
 
-def imshow_intensity_and_phase_complex128_ndarray(field, title="", filename="", show=True):
+def imshow_intensity_and_phase_complex128_ndarray(field, title="", filename="", show=True, vminI=None, vmaxI=None):
     '''
     Plot intensity and phase of an electric field, given as a complex numpy array
     '''
@@ -168,7 +168,7 @@ def imshow_intensity_and_phase_complex128_ndarray(field, title="", filename="", 
     fig, axes = plt.subplots(ncols=ncols, layout='compressed',figsize=(4*ncols,4))
 
     axes[0].set_title('Intensity')
-    img = axes[0].imshow(np.abs(field), cmap='inferno')
+    img = axes[0].imshow(np.abs(field), vmin=vminI, vmax=vmaxI, cmap='inferno')
     fig.colorbar(img, ax=axes[0])
 
     axes[1].set_title('Phase')
@@ -183,18 +183,18 @@ def imshow_intensity_and_phase_complex128_ndarray(field, title="", filename="", 
     plt.close()
 
 
-def imshow_intensity_and_phase(field, title="", filename="", show=True):
+def imshow_intensity_and_phase(field, title="", filename="", show=True, vminI=None, vmaxI=None):
     '''
     Plot intensity and phase of a Wavefront or Field
     '''
 
     if field.__class__.__name__ == "OldStyleField":
-        return imshow_intensity_and_phase_electric_field(field, title, filename, show)
+        return imshow_intensity_and_phase_electric_field(field, title, filename, show, vminI, vmaxI)
 
     elif field.__class__.__name__ == "Wavefront":
-        return imshow_intensity_and_phase_wavefront(field, title, filename, show)
+        return imshow_intensity_and_phase_wavefront(field, title, filename, show, vminI, vmaxI)
     elif field.__class__.__name__ == "ndarray" and field.dtype == "complex128":
-        return imshow_intensity_and_phase_complex128_ndarray(field, title, filename, show)
+        return imshow_intensity_and_phase_complex128_ndarray(field, title, filename, show, vminI, vmaxI)
 
     else:
         raise NotImplementedError(
