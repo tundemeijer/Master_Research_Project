@@ -6,6 +6,7 @@ from scipy.optimize import minimize
 from tqdm import tqdm
 
 from diffractionphasemicroscope import make_dpm, scan_dpm
+from functions import real_to_complex, complex_to_real
 from plotting_functions import get_suptitle_filename, imshow_intensity_and_phase
 
 
@@ -39,7 +40,6 @@ dpm = make_dpm(wavelength, grating_period, grating_amplitude,
                                      factor_period_pixelpitch=factor_period_pixelpitch,
                                      factor_spatialfilter_diameter=0.6)
 
-
 # %% # Phase reconstruction with back propagation
 
 def phase_reconstruction_nonlinear(initial_guess, measurement, dpm, n_iter, show=True):
@@ -52,49 +52,45 @@ def phase_reconstruction_nonlinear(initial_guess, measurement, dpm, n_iter, show
         guess: Field
     '''
     guess = initial_guess
-    # imshow_intensity_and_phase(guess, title='Guess 0')
-
+    weights = np.ones_like(measurement)
+    
+    # Cost function
+    def costfunction(guess):
+        Eout = dpm.forward(hc.Wavefront(guess, dpm.wavelength)).electric_field
+        I = np.abs(Eout)**2
+        J = weights * (measurement - I)**2
+        return np.sum(J)
+    
+    def gradient(guess):
+        Eout = dpm.forward(hc.Wavefront(guess, dpm.wavelength)).electric_field
+        I = np.abs(Eout)**2    
+        dI = -2 * weights * (measurement - I) # Gradient of cost function
+        dEout = 2 * dI * Eout # Gradient of output electric field
+        dEin = dpm.backward(hc.Wavefront(dEout, dpm.wavelength)).electric_field # Gradient of input electric field
+        return dEin
+    
     suptitle, filename = get_suptitle_filename(dpm)
 
     errors = []
 
-    weights = np.ones_like(measurement)
     learning_rate = 1
     
     for i in tqdm(range(1,N+1)):
         Eout = dpm.forward(hc.Wavefront(guess, dpm.wavelength)).electric_field
         I = np.abs(Eout)**2 
-        
-        # Cost function
-        def costfunction(guess, measurement, weights):
-            Eout = dpm.forward(hc.Wavefront(guess, dpm.wavelength)).electric_field
-            I = np.abs(Eout)**2
-            J = weights * (measurement - I)**2
-            return np.sum(J)
 
-        J = costfunction(guess, measurement, weights)
+        J = costfunction(guess)
         errors.append(J)
         if J < 1e-3:
             return guess, errors
 
-        dI = -2 * weights * (measurement - I) # Gradient of cost function
-        dEout = 2 * dI * Eout # Gradient of output electric field
+        grad = gradient(guess)
 
-        dEin = dpm.backward(hc.Wavefront(dEout, dpm.wavelength)).electric_field
-        #imshow_real_imaginary(dEin, title=f"dEin ({i})")
-        # hc.imshow_field(dEin, cmap='inferno')
-        # plt.title(f"dEin ({i})")
-        # plt.show()
-
-        def func_lr(lr, guess, dEin):
-            out = dpm.forward(hc.Wavefront(guess - lr * dEin, dpm.wavelength))
-            return np.sum(out.intensity)
-        
-        learning_rate_test = minimize(fun=lambda x: costfunction(guess - x * dEin, measurement, weights), x0=learning_rate)
+        learning_rate_test = minimize(fun=lambda x: costfunction(guess - x * grad), x0=learning_rate)
         print(learning_rate_test)
         learning_rate = learning_rate_test.x
 
-        guess = guess - dEin * learning_rate
+        guess = guess - grad * learning_rate
         # imshow_intensity_and_phase(guess, title=f'Reconstructed wavefront (guess {i})', 
         #                            vmaxp=None)
         # diff = guess - true_wf_in.electric_field 
@@ -118,20 +114,83 @@ def phase_reconstruction_nonlinear(initial_guess, measurement, dpm, n_iter, show
 
 
     return guess, errors
-    
 
 
-suptitle, filename = get_suptitle_filename(dpm)
+wf_in = testwavefront(dpm)
+wf_out = dpm.forward(testwavefront(dpm))
 
-wf_in = testwavefront(dpm)#, 10, .1)
-phase = np.angle(wf_in.electric_field) *0.8
-wf_in = np.abs(wf_in.electric_field) * np.exp(1j * phase)
-wf_in = hc.Wavefront(wf_in, dpm.wavelength)
-#imshow_intensity_and_phase(wf_in, title="Input wavefront")
+#guess = referencewavefront(dpm).electric_field
+#result, errors = phase_reconstruction_nonlinear(guess, wf_out.intensity, dpm, n_iter=5, show=True)
+#imshow_intensity_and_phase(result)
+
+
+
+#%%
+
+
+def phase_reconstruction_scipy(initial_guess, measurement, dpm, show=True):
+
+    weights = np.ones_like(measurement)
+
+    # Cost function
+    def costfunction(guess):
+        #print('costfunction', guess.__class__.__name__)
+        guess = real_to_complex(guess)
+        Eout = dpm.forward(hc.Wavefront(hc.Field(guess, dpm.pupil_grid), dpm.wavelength)).electric_field
+        I = np.abs(Eout)**2
+        J = weights * (measurement - I)**2
+        return np.sum(J)
+
+    def gradient(guess):
+        #print('gradient', guess.__class__.__name__)
+        guess = real_to_complex(guess)
+        Eout = dpm.forward(hc.Wavefront(hc.Field(guess, dpm.pupil_grid), dpm.wavelength)).electric_field
+        I = np.abs(Eout)**2
+        dI = -2 * weights * (measurement - I) # Gradient of cost function
+        dEout = 2 * dI * Eout # Gradient of output electric field
+        dEin = dpm.backward(hc.Wavefront(dEout, dpm.wavelength)).electric_field # Gradient of input electric field
+        
+        return complex_to_real(dEin)
+    #print(costfunction(guess))
+    #print(imshow_intensity_and_phase(guess))
+    test = minimize(costfunction, x0=initial_guess, method='L-BFGS-B', jac=gradient, options = {'maxiter':50})
+    return test
+
+# CG -- casting complex
+# BFGS -- TiB array
+# Newton-CG -- casting complex
+# L-BFGS-B -- casting complex, maar komt wel verder dan de eerdere, forceert float64
+# TNC -- heeft geen maxiter, casting complex
+# SLSQP
+# dogleg
+# trust-ncg
+# trust-krylov
+# trust-exact
+# trust-constr
+
+guess = referencewavefront(dpm).electric_field
+guess = complex_to_real(guess)
+
+result = phase_reconstruction_scipy(guess, wf_out.intensity, dpm, show=True)
+print(result)
+#%%
+reconstructed = hc.Field(real_to_complex(result.x), dpm.pupil_grid)
+imshow_intensity_and_phase(reconstructed)
+
+#%%
+# Testen met een bekende functie
+def func(x):
+    return (x-2)**2
+
+def grad(x):
+    return 2*(x-2)
+
+test = minimize(func, x0=100, method='cg', jac=grad, options = {'maxiter':10})
+print(test)
+
 
 #%%
 wf_out = dpm.forward(testwavefront(dpm))
-guess = wf_in.electric_field
 guess = referencewavefront(dpm).electric_field
 
 #imshow_intensity_and_phase(wf_in.electric_field - guess, title="wf_in - first_guess")
