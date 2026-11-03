@@ -1,3 +1,4 @@
+#%%
 import hcipy as hc
 import matplotlib.pyplot as plt
 import numpy as np
@@ -135,7 +136,7 @@ guess = referencewavefront(dpm).electric_field
 
 #imshow_intensity_and_phase(wf_in.electric_field - guess, title="wf_in - first_guess")
 
-N=10
+N=2
 result, errors = phase_reconstruction_nonlinear(guess, wf_out.intensity, dpm, N, show=True)
 
 imshow_intensity_and_phase(result, title=f'Reconstructed wavefront (guess {N})')

@@ -39,7 +39,7 @@ def make_dpm(wavelength, grating_period, grating_amplitude,
                           dims_focalgrid, extent_focalgrid, f1, f2,
                           grating_period, grating_amplitude,
                           hole_diameter_side, hole_diameter_center, 
-                          hole_spacing)
+                          hole_spacing, wavelength)
     return dpm
     
 
@@ -49,7 +49,7 @@ class ScalarDPM:
                           dims_focalgrid, extent_focalgrid, f1, f2,
                           grating_period, grating_amplitude,
                           hole_diameter_side, hole_diameter_center, 
-                          hole_spacing,
+                          hole_spacing, wavelength,
                           oversampling=4):
         self.wavelength = wavelength
         self.oversampling = oversampling
