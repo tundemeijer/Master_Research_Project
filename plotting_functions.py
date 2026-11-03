@@ -2,6 +2,30 @@ import hcipy as hc
 import matplotlib.pyplot as plt
 import numpy as np
 
+def get_suptitle_filename(dpm):
+    '''
+    In:
+        dpm     ScalarDPM object
+    '''
+    str_period = f"{(dpm.grating.period*1e6):.2f}"
+    str_pupil_grid = f"{(dpm.pupil_grid.delta[0]*1e6):.2f}"
+    str_focal_grid = f"{(dpm.focal_grid.delta[0]*1e6):.2f}"
+    str_wavelength = f"{(dpm.wavelength*1e6):.2f}"
+    str_amplitude = str(np.round(dpm.grating._grating_amplitude,5))
+    if len(str_amplitude) < 3:
+        str_amplitude = str_amplitude[0]+'.0'
+    suptitle = f"grating period: {str_period} um, grating amplitude: {str_amplitude}"
+    suptitle += f"\nfocal length: {dpm.lens1.focal_length:.2f} m"
+    suptitle += f"     |     extent pupil grid: {(dpm.pupil_grid.dims[0]*dpm.pupil_grid.delta[0]*1e6):.0f} um"
+    suptitle += f"\nhole sizes: ({(dpm.center_hole_diameter*1e6):.2f}, {(dpm.side_hole_diameter*1e6):.0f}) um"
+    #suptitle += f"     |     spatialfilter_diameter = {dpm.factor_spatialfilter_diameter}*hole_spacing"
+    #suptitle += f"\ngamma={dpm.gamma}, factor_period_pixelpitch={dpm.factor_period_pixelpitch:.2f}"
+    
+    #filename = f"period={str_period}_amplitude={str_amplitude}_focallength={dpm.lens1.focal_length:.2f}_extentpupilgrid={(dpm.pupil_grid.dims[0]*dpm.pupil_grid.delta[0]*1e6):.0f}_gamma={dpm.gamma}_factorpx={dpm.factor_period_pixelpitch:.2f}_factorsf={dpm.factor_spatialfilter_diameter:.2f}"
+    filename = f"period={str_period}_amplitude={str_amplitude}_focallength={dpm.lens1.focal_length:.2f}_extentpupilgrid={(dpm.pupil_grid.dims[0]*dpm.pupil_grid.delta[0]*1e6):.0f}"
+        
+    return suptitle, filename
+
 
 def imshow_waveplate_effect(wavefront_in, waveplate):
     '''
