@@ -2,15 +2,13 @@ import hcipy as hc
 import matplotlib.pyplot as plt
 import numpy as np
 
+
 def get_suptitle_filename(dpm):
     '''
     In:
         dpm     ScalarDPM object
     '''
     str_period = f"{(dpm.grating.period*1e6):.2f}"
-    str_pupil_grid = f"{(dpm.pupil_grid.delta[0]*1e6):.2f}"
-    str_focal_grid = f"{(dpm.focal_grid.delta[0]*1e6):.2f}"
-    str_wavelength = f"{(dpm.wavelength*1e6):.2f}"
     str_amplitude = str(np.round(dpm.grating._grating_amplitude,5))
     if len(str_amplitude) < 3:
         str_amplitude = str_amplitude[0]+'.0'
@@ -29,7 +27,7 @@ def get_suptitle_filename(dpm):
 
 def imshow_waveplate_effect(wavefront_in, waveplate):
     '''
-    Show the effect that a waveplate has on the Jones vector of an incoming wavefront.
+    Show the effect that a waveplate has on the Stokes vector of an incoming wavefront.
     In: 
         wavefront_in: a polarized HCIPy wavefront
         waveplate: a HCIPy LinearRetarder object, like HalfWaveplate or QuarterWaveplate
@@ -81,7 +79,7 @@ def imshow_waveplate_effect(wavefront_in, waveplate):
     plt.show()
 
 
-def imshow_stokes_vector(wavefront, title=""):
+def imshow_stokes_vector(wavefront, title="", filename="", show=True):
     I_max = wavefront.I.max()
 
     plt.subplot(2, 2, 1)
@@ -105,31 +103,105 @@ def imshow_stokes_vector(wavefront, title=""):
     plt.colorbar()
 
     plt.suptitle(title)
+    if filename:
+        plt.savefig(filename, dpi=450)
+    if show:
+        plt.show()
     plt.show()
+
+
+def imshow_real_imaginary(field, title="", filename="", show=True,
+                          vminI=None, vmaxI=None, vmaxp=None):
+    '''
+    Plot the real and imaginary parts of a complex numpy array
+    '''
+    if field.__class__.__name__ == "Wavefront":
+        field = field.electric_field.shaped
+    else:
+        field = field.shaped
+    ncols = 2
+    fig, axes = plt.subplots(ncols=ncols, layout='compressed',figsize=(4*ncols,4))
+
+    axes[0].set_title('Real')
+    img = axes[0].imshow(np.real(field), cmap='inferno', vmin=vminI, vmax=vmaxI)
+    fig.colorbar(img, ax=axes[0])
+
+    axes[1].set_title('Imaginary')
+    img = axes[1].imshow(np.imag(field), cmap='inferno')
+    fig.colorbar(img, ax=axes[1])
+
+    plt.suptitle(title)
+    if filename:
+        plt.savefig(filename, dpi=450)
+    if show:
+        plt.show()
+    plt.close()
+
+
+def imshow_jones_vector(field, title="", filename="", show=True):
+    '''
+    field : must be fully polarized
+    '''
+    if field.__class__.__name__ == "Wavefront":
+        field = field.electric_field.shaped
+    else:
+        field = field.shaped
+    if len(field) != 2:
+        raise TypeError(
+            "Input Field must be fully polarized"
+        )
+
+    field_x, field_y = field
+    fig, axes = plt.subplots(ncols=2, nrows=2, layout='compressed',figsize=(8,8))
+
+    axes[0,0].set_title('Real (x)')
+    img = axes[0,0].imshow(np.real(field_x), cmap='inferno')
+    fig.colorbar(img, ax=axes[0,0])
+
+    axes[0,1].set_title('Imaginary (x)')
+    img = axes[0,1].imshow(np.imag(field_x), cmap='inferno')
+    fig.colorbar(img, ax=axes[0,1])
+
+
+    axes[1,0].set_title('Real (y)')
+    img = axes[1,0].imshow(np.real(field_y), cmap='inferno')
+    fig.colorbar(img, ax=axes[1,0])
+
+    axes[1,1].set_title('Imaginary (y)')
+    img = axes[1,1].imshow(np.imag(field_y), cmap='inferno')
+    fig.colorbar(img, ax=axes[1,1])
+
+    plt.suptitle(title)
+    if filename:
+        plt.savefig(filename, dpi=450)
+    if show:
+        plt.show()
+    plt.close()
+
+
 
 def imshow_intensity_and_phase_wavefront(wf, title="", filename="", show=True, 
                                          vminI=None, vmaxI=None, vmaxp=None):
     '''
     Plot intensity and phase of a Wavefront
     Niet echt getest voor partially polarized light
-    '''
+    '''    
+    ncols = 2
+    nrows = 1
     if wf.is_partially_polarized:
         print("jsyk this might not work for a partially polarized wavefront")
-    
-    ncols = 2
-    if wf.is_partially_polarized:
-        ncols = 5
+        nrows = 4
     elif wf.is_polarized:
-        ncols = 3
+        nrows = 2
     
-    fig, axes = plt.subplots(ncols=ncols, layout='compressed',figsize=(4*ncols,4))
+    phase = np.angle(wf.electric_field)
+    if not vmaxp:
+        vmaxp = np.max(np.abs(phase))
+    vminp = -vmaxp
 
-    axes[0].set_title('Intensity')
-    img = hc.imshow_field((wf.intensity), vmin=vminI, vmax=vmaxI, cmap='inferno', ax=axes[0])
-    fig.colorbar(img, ax=axes[0])
-    
+    fig, axes = plt.subplots(ncols=ncols, nrows=nrows, layout='compressed',figsize=(4*ncols,4*nrows))
+        
     if wf.is_partially_polarized:
-        vminp = -vmaxp
         axes[1].set_title('Phase (1)')
         img = hc.imshow_field(wf.phase[0,0], vmin=vminp, vmax=vmaxp, cmap='RdBu', ax=axes[1])
         fig.colorbar(img, ax=axes[1])
@@ -144,15 +216,23 @@ def imshow_intensity_and_phase_wavefront(wf, title="", filename="", show=True,
         fig.colorbar(img, ax=axes[4])
 
     elif wf.is_polarized:
-        vminp = -vmaxp
-        axes[1].set_title('Phase (1)')
-        axes[2].set_title('Phase (2)')
-        img = hc.imshow_field(wf.phase[0], vmin=vminp, vmax=vmaxp, cmap='RdBu', ax=axes[1])
-        fig.colorbar(img, ax=axes[1])
+        axes[0,0].set_title('Amplitude (x)')
+        img = hc.imshow_field(wf.amplitude[0], vmin=vminI, vmax=vmaxI, cmap='inferno', ax=axes[0,0])
+        fig.colorbar(img, ax=axes[0,0])
+        axes[1,0].set_title('Amplitude (y)')
+        img = hc.imshow_field(wf.amplitude[0], vmin=vminI, vmax=vmaxI, cmap='inferno', ax=axes[1,0])
+        fig.colorbar(img, ax=axes[1,0])
 
-        img = hc.imshow_field(wf.phase[1], vmin=vminp, vmax=vmaxp, cmap='RdBu', ax=axes[2])
-        fig.colorbar(img, ax=axes[2])
+        axes[0,1].set_title('Phase (x)')
+        img = hc.imshow_field(wf.phase[0], vmin=vminp, vmax=vmaxp, cmap='RdBu', ax=axes[0,1])
+        fig.colorbar(img, ax=axes[0,1])
+        axes[1,1].set_title('Phase (y)')
+        img = hc.imshow_field(wf.phase[1], vmin=vminp, vmax=vmaxp, cmap='RdBu', ax=axes[1,1])
+        fig.colorbar(img, ax=axes[1,1])
     else:
+        axes[0].set_title('Intensity')
+        img = hc.imshow_field((wf.intensity), vmin=vminI, vmax=vmaxI, cmap='inferno', ax=axes[0])
+        fig.colorbar(img, ax=axes[0])
         phase = wf.phase
         if not vmaxp:
             vmaxp = np.max(np.abs(phase))
@@ -245,30 +325,3 @@ def imshow_intensity_and_phase(field, title="", filename="", show=True,
             "This function does not currently support that type of input"
         )
 
-
-def imshow_real_imaginary(field, title="", filename="", show=True,
-                          vminI=None, vmaxI=None, vmaxp=None):
-    '''
-    Plot the real and imaginary parts of a complex numpy array
-    '''
-    if field.__class__.__name__ == "Wavefront":
-        field = field.electric_field.shaped
-    else:
-        field = field.shaped
-    ncols = 2
-    fig, axes = plt.subplots(ncols=ncols, layout='compressed',figsize=(4*ncols,4))
-
-    axes[0].set_title('Real')
-    img = axes[0].imshow(np.real(field), cmap='inferno', vmin=vminI, vmax=vmaxI)
-    fig.colorbar(img, ax=axes[0])
-
-    axes[1].set_title('Imaginary')
-    img = axes[1].imshow(np.imag(field), cmap='inferno')
-    fig.colorbar(img, ax=axes[1])
-
-    plt.suptitle(title)
-    if filename:
-        plt.savefig(filename, dpi=450)
-    if show:
-        plt.show()
-    plt.close()
