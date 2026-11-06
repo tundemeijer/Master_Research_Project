@@ -1,4 +1,3 @@
-#%%
 from datetime import datetime
 
 import hcipy as hc
@@ -16,7 +15,6 @@ from functions import (
 )
 from plotting_functions import get_suptitle_filename, imshow_intensity_and_phase
 
-# %% # Phase reconstruction with Fourier transform
 
 def phase_reconstruction_fourier_fringe_analysis(interferogram, diameter, offset):
     '''
@@ -37,13 +35,13 @@ def phase_reconstruction_fourier_fringe_analysis(interferogram, diameter, offset
     plt.title("log10(fft(interferogram))")
     plt.show()
     # Show what's happening
-    # ncols = 2
-    # fig, axes = plt.subplots(ncols=ncols, layout='compressed',figsize=(3*ncols,3))
-    # axes[0].set_title('Not centered')
-    # axes[0].imshow(np.log10(np.abs(F_sideband)))
-    # axes[1].set_title('Centered')
-    # axes[1].imshow(np.log10(np.abs(F_centered)))
-    # plt.show()
+    ncols = 2
+    fig, axes = plt.subplots(ncols=ncols, layout='compressed',figsize=(3*ncols,3))
+    axes[0].set_title('Not centered')
+    axes[0].imshow(np.log10(np.abs(F_sideband)))
+    axes[1].set_title('Centered')
+    axes[1].imshow(np.log10(np.abs(F_centered)))
+    plt.show()
 
     return np.fft.fftshift(np.fft.ifft2(np.fft.ifftshift(F_centered)))
 
@@ -76,7 +74,7 @@ if __name__ == '__main__':
     imshow_intensity_and_phase(werkt, title="Reconstructed wavefront using Fourier transform")
 
 
-def wavefront_reconstruction_nonlinear(initial_guess, measurement, dpm, n_iter, method='conjugate', mode='wholefield'):
+def wavefront_reconstruction_scalar_zelfgemaakt(initial_guess, measurement, dpm, n_iter, method='conjugate', mode='wholefield'):
     ''' 
     Reconstruct an incoming electric field on a Diffraction Phase Microscope, using backpropagation
     Two possible methods: steepest descent, or conjugate gradient
@@ -157,10 +155,10 @@ if __name__ == '__main__':
 
     first_guess = referencewavefront(dpm).electric_field
     n_iter = 10
-    result_conj_field, errors_conj_field = wavefront_reconstruction_nonlinear(first_guess, wf_out.intensity, dpm, n_iter, method='conjugate', mode='wholefield')
-    result_steep_field, errors_steep_field = wavefront_reconstruction_nonlinear(first_guess, wf_out.intensity, dpm, n_iter, method='steepest', mode='wholefield')
-    result_conj_phase, errors_conj_phase = wavefront_reconstruction_nonlinear(first_guess, wf_out.intensity, dpm, n_iter, method='conjugate', mode='phaseonly')
-    result_steep_phase, errors_steep_phase = wavefront_reconstruction_nonlinear(first_guess, wf_out.intensity, dpm, n_iter, method='steepest', mode='phaseonly')
+    result_conj_field, errors_conj_field = wavefront_reconstruction_scalar_zelfgemaakt(first_guess, wf_out.intensity, dpm, n_iter, method='conjugate', mode='wholefield')
+    result_steep_field, errors_steep_field = wavefront_reconstruction_scalar_zelfgemaakt(first_guess, wf_out.intensity, dpm, n_iter, method='steepest', mode='wholefield')
+    result_conj_phase, errors_conj_phase = wavefront_reconstruction_scalar_zelfgemaakt(first_guess, wf_out.intensity, dpm, n_iter, method='conjugate', mode='phaseonly')
+    result_steep_phase, errors_steep_phase = wavefront_reconstruction_scalar_zelfgemaakt(first_guess, wf_out.intensity, dpm, n_iter, method='steepest', mode='phaseonly')
 
     imshow_intensity_and_phase(result_conj_field)
     imshow_intensity_and_phase(result_steep_field)
@@ -174,7 +172,6 @@ if __name__ == '__main__':
     plt.yscale('log')
     plt.legend()
     plt.show()
-#%%
 
 def wavefront_reconstruction_scalar(initial_guess, measurement, dpm, method='Newton-CG', mode='phaseonly', show=True):
     '''
@@ -248,7 +245,7 @@ def test_nonlinear_reconstruction(dpm, name_variable):
     guess = hc.Field(dpm.aperture, dpm.pupil_grid) # first guess
     scan_dpm(dpm, show=False)
     suptitle, filename = get_suptitle_filename(dpm)
-    result = wavefront_reconstruction_nonlinear(guess, wf_out.intensity, dpm, n_iter=10, show=False)
+    result = wavefront_reconstruction_scalar(guess, wf_out.intensity, dpm, n_iter=10, show=False)
     imshow_intensity_and_phase(result - wf_in.electric_field, title=f"Remaining difference betweeen input wavefront and reconstructed wavefront\n{suptitle}",
                                filename="images/nonlinear_difference_"+name_variable+"_"+filename+".png", vminI=0, vmaxI=1, show=False)
     

@@ -1,7 +1,8 @@
 #%%
 import hcipy as hc
 import numpy as np
-
+from plotting_functions import imshow_intensity_and_phase, imshow_jones_vector, imshow_stokes_vector
+from diffractionphasemicroscope import make_dpm
 
 def complex_to_real(field):
     '''
@@ -40,21 +41,39 @@ def test2():
     arr_out = complex_to_real(arr_in)
     return sum(np.abs(arr_out[len(arr_out)//2:])) == 0
 
+gamma = 4
+wavelength = 1e-6
+grating_amplitude = 1 # hoogte pieken en dalen in interferogram
+f = .05
+extent_pupilgrid = 3000e-6 
+factor_period_pixelpitch = 5.88 # aantal pixels in fourier domein, daarmee ook 'zoom'
+grating_period = 100e-6 # aantal pixels in fourier domein, maar niet de 'zoom'
 
+dpm = make_dpm(wavelength, grating_period, grating_amplitude, 
+                f, extent_pupilgrid, 
+                gamma=gamma, 
+                factor_period_pixelpitch=factor_period_pixelpitch,
+                factor_spatialfilter_diameter=0.6)
 #%%
 
 def referencewavefront(dpm):
-    # Make reference image
+    # Make a flat wavefront
     wf_in_reference = hc.Wavefront(hc.Field(dpm.aperture, dpm.pupil_grid), dpm.wavelength)
     return wf_in_reference
 
 def testwavefront(dpm, num_modes=7, a=.1): # was eerst 5 en .4
     # Image with different input phase
+    input_phase = zernike_mode_field(dpm, num_modes, a)
+    field = hc.Field(dpm.aperture * np.exp(1j * input_phase), dpm.pupil_grid)
+    wf_in = hc.Wavefront(field, wavelength=dpm.wavelength)
+    return wf_in
+
+def zernike_mode_field(dpm, num_modes, a):
+    # Image with different input phase
     zernike_basis = hc.make_zernike_basis(num_modes, D=(dpm.pupil_grid.delta * dpm.pupil_grid.dims)[0]*.8, grid=dpm.pupil_grid) # ModeBasis
     zernike_coefficients = np.ones(num_modes) * a
     phase = zernike_basis.transformation_matrix @ zernike_coefficients # type: ignore
-    input_phase = hc.Field(phase.flatten(), dpm.pupil_grid)
+    return phase.flatten()
 
-    wf_in = hc.Wavefront(dpm.aperture * np.exp(1j * input_phase), wavelength=dpm.wavelength) # type: ignore
-    #wf_in = hc.Wavefront(dpm.aperture * np.abs(np.sqrt(input_phase+.6)), wavelength=dpm.wavelength)
-    return wf_in
+
+

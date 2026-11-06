@@ -150,25 +150,31 @@ def imshow_jones_vector(field, title="", filename="", show=True):
         raise TypeError(
             "Input Field must be fully polarized"
         )
-
     field_x, field_y = field
-    fig, axes = plt.subplots(ncols=2, nrows=2, layout='compressed',figsize=(8,8))
+    Rx = np.real(field_x)
+    Ry = np.real(field_y)
+    Ix = np.imag(field_x)
+    Iy = np.imag(field_y)
+    vmin = np.min([Rx, Ry, Ix, Iy])
+    vmax = np.max([Rx, Ry, Ix, Iy])
+
+    fig, axes = plt.subplots(ncols=2, nrows=2, layout='compressed',figsize=(6,6))
 
     axes[0,0].set_title('Real (x)')
-    img = axes[0,0].imshow(np.real(field_x), cmap='inferno')
+    img = axes[0,0].imshow(Rx, cmap='inferno', vmin=vmin, vmax=vmax)
     fig.colorbar(img, ax=axes[0,0])
 
     axes[0,1].set_title('Imaginary (x)')
-    img = axes[0,1].imshow(np.imag(field_x), cmap='inferno')
+    img = axes[0,1].imshow(Ix, cmap='inferno', vmin=vmin, vmax=vmax)
     fig.colorbar(img, ax=axes[0,1])
 
 
     axes[1,0].set_title('Real (y)')
-    img = axes[1,0].imshow(np.real(field_y), cmap='inferno')
+    img = axes[1,0].imshow(Ry, cmap='inferno', vmin=vmin, vmax=vmax)
     fig.colorbar(img, ax=axes[1,0])
 
     axes[1,1].set_title('Imaginary (y)')
-    img = axes[1,1].imshow(np.imag(field_y), cmap='inferno')
+    img = axes[1,1].imshow(Iy, cmap='inferno', vmin=vmin, vmax=vmax)
     fig.colorbar(img, ax=axes[1,1])
 
     plt.suptitle(title)
@@ -216,12 +222,12 @@ def imshow_intensity_and_phase_wavefront(wf, title="", filename="", show=True,
         fig.colorbar(img, ax=axes[4])
 
     elif wf.is_polarized:
-        axes[0,0].set_title('Amplitude (x)')
-        img = hc.imshow_field(wf.amplitude[0], vmin=vminI, vmax=vmaxI, cmap='inferno', ax=axes[0,0])
+        axes[0,0].set_title('Intensity')
+        img = hc.imshow_field(wf.intensity, vmin=vminI, vmax=vmaxI, cmap='inferno', ax=axes[0,0])
         fig.colorbar(img, ax=axes[0,0])
-        axes[1,0].set_title('Amplitude (y)')
-        img = hc.imshow_field(wf.amplitude[0], vmin=vminI, vmax=vmaxI, cmap='inferno', ax=axes[1,0])
-        fig.colorbar(img, ax=axes[1,0])
+        # axes[1,0].set_title('Amplitude (y)')
+        # img = hc.imshow_field(wf.amplitude[0], vmin=vminI, vmax=vmaxI, cmap='inferno', ax=axes[1,0])
+        # fig.colorbar(img, ax=axes[1,0])
 
         axes[0,1].set_title('Phase (x)')
         img = hc.imshow_field(wf.phase[0], vmin=vminp, vmax=vmaxp, cmap='RdBu', ax=axes[0,1])

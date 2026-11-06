@@ -1,4 +1,3 @@
-#%%
 import hcipy as hc
 import matplotlib.pyplot as plt
 import numpy as np
@@ -42,6 +41,16 @@ def make_dpm(wavelength, grating_period, grating_amplitude,
                           hole_spacing, wavelength)
     return dpm
     
+def make_scalar_dpm(wavelength, grating_period, grating_amplitude, 
+            focal_length, extent_pupilgrid: float,
+            factor_spatialfilter_diameter=0.6,
+            gamma=4, factor_period_pixelpitch=5.88 
+            ):
+    return make_dpm(wavelength, grating_period, grating_amplitude, 
+            focal_length, extent_pupilgrid,
+            factor_spatialfilter_diameter,
+            gamma, factor_period_pixelpitch 
+            )
 
 class ScalarDPM:
 
