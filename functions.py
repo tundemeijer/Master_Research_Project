@@ -41,6 +41,36 @@ def test2():
     arr_out = complex_to_real(arr_in)
     return sum(np.abs(arr_out[len(arr_out)//2:])) == 0
 
+
+
+def jones_to_real(field):
+    '''
+    Input: 
+        field : fully polarized Field
+    Takes a complex ndarray of size (2,N), and returns a real ndarray of size 4N:
+        - real values of the x-component
+        - imaginary values of the x-component
+        - real values of the y-component
+        - imaginary values of the y-component
+    Reverse of real_to_jones
+    '''
+    return np.concatenate((np.real(field[0]), np.imag(field[0]), np.real(field[1]), np.imag(field[1])))
+
+def real_to_jones(arr):
+    '''
+    Input: 
+        field : fully polarized Field
+    Takes a complex ndarray of size (2,N), and returns a real ndarray of size 4N:
+        - real values of the x-component
+        - imaginary values of the x-component
+        - real values of the y-component
+        - imaginary values of the y-component
+    Reverse of real_to_jones
+    '''
+    Rx, Ix, Ry, Iy = np.split(arr, 4)
+    return np.array([Rx + 1j*Ix , Ry + 1j*Iy])
+
+
 gamma = 4
 wavelength = 1e-6
 grating_amplitude = 1 # hoogte pieken en dalen in interferogram
@@ -54,7 +84,22 @@ dpm = make_dpm(wavelength, grating_period, grating_amplitude,
                 gamma=gamma, 
                 factor_period_pixelpitch=factor_period_pixelpitch,
                 factor_spatialfilter_diameter=0.6)
-#%%
+
+def test3():
+    '''
+    An array sent through jones_to_real() and then through 
+    real_to_jones() should come back unchanged
+    TODO: This shouldn't be dependent on the existence of a dpm object
+    '''
+    Rx = zernike_mode_field(dpm, 7, .1)
+    Ry = zernike_mode_field(dpm, 5, .2)
+    Ix = zernike_mode_field(dpm, 3, .3)
+    Iy = zernike_mode_field(dpm, 9, .1)
+    arr_in = np.array([Rx+1j*Ix, Ry+1j*Iy])
+    arr_out = real_to_jones(jones_to_real(arr_in))
+    return np.sum(arr_in != arr_out) == 0
+
+
 
 def referencewavefront(dpm):
     # Make a flat wavefront
