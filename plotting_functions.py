@@ -144,7 +144,7 @@ def imshow_jones_vector(field, title="", filename="", show=True):
     '''
     if field.__class__.__name__ == "Wavefront":
         field = field.electric_field.shaped
-    else:
+    elif field.__class__.__name__ == "OldStyleField":
         field = field.shaped
     if len(field) != 2:
         raise TypeError(
@@ -222,12 +222,12 @@ def imshow_intensity_and_phase_wavefront(wf, title="", filename="", show=True,
         fig.colorbar(img, ax=axes[4])
 
     elif wf.is_polarized:
-        axes[0,0].set_title('Intensity')
-        img = hc.imshow_field(wf.intensity, vmin=vminI, vmax=vmaxI, cmap='inferno', ax=axes[0,0])
+        axes[0,0].set_title('Amplitude (x)')
+        img = hc.imshow_field(wf.amplitude[0], vmin=vminI, vmax=vmaxI, cmap='inferno', ax=axes[0,0])
         fig.colorbar(img, ax=axes[0,0])
-        # axes[1,0].set_title('Amplitude (y)')
-        # img = hc.imshow_field(wf.amplitude[0], vmin=vminI, vmax=vmaxI, cmap='inferno', ax=axes[1,0])
-        # fig.colorbar(img, ax=axes[1,0])
+        axes[1,0].set_title('Amplitude (y)')
+        img = hc.imshow_field(wf.amplitude[1], vmin=vminI, vmax=vmaxI, cmap='inferno', ax=axes[1,0])
+        fig.colorbar(img, ax=axes[1,0])
 
         axes[0,1].set_title('Phase (x)')
         img = hc.imshow_field(wf.phase[0], vmin=vminp, vmax=vmaxp, cmap='RdBu', ax=axes[0,1])

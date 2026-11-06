@@ -16,7 +16,7 @@ from functions import (
 from plotting_functions import get_suptitle_filename, imshow_intensity_and_phase
 
 
-def phase_reconstruction_fourier_fringe_analysis(interferogram, diameter, offset):
+def phase_reconstruction_fourier_scalar(interferogram, diameter, offset):
     '''
     In:
         interferogram  --  Field or numpy array
@@ -45,6 +45,44 @@ def phase_reconstruction_fourier_fringe_analysis(interferogram, diameter, offset
 
     return np.fft.fftshift(np.fft.ifft2(np.fft.ifftshift(F_centered)))
 
+def phase_reconstruction_fourier_polarization(interferogram, diameter, offset):
+    '''
+    Nog niet correct, vermengt de x- en y-componenten van het inkomende veld
+    In:
+        interferogram  --  Field or numpy array
+        diameter  --  integer, size of the sidelobe
+        offset  --  integer, distance from the center to the sidelobe
+    '''
+
+    F = np.fft.fftshift(np.fft.fft2(np.fft.ifftshift(interferogram)))
+    mask_x = np.asarray(hc.evaluate_supersampled(hc.make_circular_aperture(diameter, [offset,0]),
+                                               grid=hc.make_uniform_grid(F.shape, F.shape[0]), 
+                                               oversampling=2).shaped) # type: ignore
+    F_sideband_x = F*mask_x
+    F_centered_x = np.roll(F_sideband_x,shift=(0,-offset),axis=(0,1))
+
+    mask_y = np.asarray(hc.evaluate_supersampled(hc.make_circular_aperture(diameter, [0, offset]),
+                                               grid=hc.make_uniform_grid(F.shape, F.shape[0]), 
+                                               oversampling=2).shaped) # type: ignore
+    F_sideband_y = F*mask_y
+    F_centered_y = np.roll(F_sideband_y,shift=(-offset,0),axis=(0,1))
+
+    # plt.imshow(np.log10(np.abs(F)))
+    # plt.title("log10(fft(interferogram))")
+    # plt.show()
+    # # Show what's happening
+    # ncols = 2
+    # fig, axes = plt.subplots(ncols=ncols, layout='compressed',figsize=(3*ncols,3))
+    # axes[0].set_title('x')
+    # axes[0].imshow(np.log10(np.abs(F_sideband_x)))
+    # axes[1].set_title('y')
+    # axes[1].imshow(np.log10(np.abs(F_sideband_y)))
+    # plt.show()
+    field_x = np.fft.fftshift(np.fft.ifft2(np.fft.ifftshift(F_centered_x)))
+    field_y = np.fft.fftshift(np.fft.ifft2(np.fft.ifftshift(F_centered_y)))
+    return np.conj([field_x, field_y]) * 1j
+
+
 if __name__ == '__main__':
     # To test phase_reconstruction_fourier_fringe_analysis()
     gamma = 4
@@ -69,7 +107,7 @@ if __name__ == '__main__':
     wf_out_netjes = wf_out.intensity - wf_out_reference.intensity
 
     offset = (dpm.pupil_grid.delta*dpm.pupil_grid.dims)[0] / dpm.grating.period
-    werkt = phase_reconstruction_fourier_fringe_analysis(np.asarray(wf_out_netjes.shaped), offset*dpm.factor_spatialfilter_diameter, offset)
+    werkt = phase_reconstruction_fourier_scalar(np.asarray(wf_out_netjes.shaped), offset*dpm.factor_spatialfilter_diameter, offset)
 
     imshow_intensity_and_phase(werkt, title="Reconstructed wavefront using Fourier transform")
 
