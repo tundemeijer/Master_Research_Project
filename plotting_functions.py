@@ -138,7 +138,8 @@ def imshow_real_imaginary(field, title="", filename="", show=True,
     plt.close()
 
 
-def imshow_jones_vector(field, title="", filename="", show=True):
+def imshow_jones_vector(field, title="", filename="", show=True,
+                        vmin=None, vmax=None):
     '''
     field : must be fully polarized
     '''
@@ -155,8 +156,10 @@ def imshow_jones_vector(field, title="", filename="", show=True):
     Ry = np.real(field_y)
     Ix = np.imag(field_x)
     Iy = np.imag(field_y)
-    vmin = np.min([Rx, Ry, Ix, Iy])
-    vmax = np.max([Rx, Ry, Ix, Iy])
+    if not vmin:
+        vmin = np.min([Rx, Ry, Ix, Iy])
+    if not vmax:
+        vmax = np.max([Rx, Ry, Ix, Iy])
 
     fig, axes = plt.subplots(ncols=2, nrows=2, layout='compressed',figsize=(6,6))
 

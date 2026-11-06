@@ -36,7 +36,7 @@ def phase_reconstruction_fourier_scalar(interferogram, diameter, offset):
     plt.show()
     # Show what's happening
     ncols = 2
-    fig, axes = plt.subplots(ncols=ncols, layout='compressed',figsize=(3*ncols,3))
+    _fig, axes = plt.subplots(ncols=ncols, layout='compressed',figsize=(3*ncols,3))
     axes[0].set_title('Not centered')
     axes[0].imshow(np.log10(np.abs(F_sideband)))
     axes[1].set_title('Centered')
