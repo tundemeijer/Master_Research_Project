@@ -3,6 +3,8 @@ import hcipy as hc
 import numpy as np
 from plotting_functions import imshow_intensity_and_phase, imshow_jones_vector, imshow_stokes_vector
 from diffractionphasemicroscope import make_dpm
+from PIL import Image
+import matplotlib.pyplot as plt
 
 def complex_to_real(field):
     '''
@@ -71,19 +73,20 @@ def real_to_jones(arr):
     return np.array([Rx + 1j*Ix , Ry + 1j*Iy])
 
 
-gamma = 4
-wavelength = 1e-6
-grating_amplitude = 1 # hoogte pieken en dalen in interferogram
-f = .05
-extent_pupilgrid = 3000e-6 
-factor_period_pixelpitch = 5.88 # aantal pixels in fourier domein, daarmee ook 'zoom'
-grating_period = 100e-6 # aantal pixels in fourier domein, maar niet de 'zoom'
+if __name__ == '__main__':
+    gamma = 4
+    wavelength = 1e-6
+    grating_amplitude = 1 # hoogte pieken en dalen in interferogram
+    f = .05
+    extent_pupilgrid = 3000e-6 
+    factor_period_pixelpitch = 5.88 # aantal pixels in fourier domein, daarmee ook 'zoom'
+    grating_period = 100e-6 # aantal pixels in fourier domein, maar niet de 'zoom'
 
-dpm = make_dpm(wavelength, grating_period, grating_amplitude, 
-                f, extent_pupilgrid, 
-                gamma=gamma, 
-                factor_period_pixelpitch=factor_period_pixelpitch,
-                factor_spatialfilter_diameter=0.6)
+    dpm = make_dpm(wavelength, grating_period, grating_amplitude, 
+                    f, extent_pupilgrid, 
+                    gamma=gamma, 
+                    factor_period_pixelpitch=factor_period_pixelpitch,
+                    factor_spatialfilter_diameter=0.6)
 
 def test3():
     '''
@@ -100,18 +103,20 @@ def test3():
     return np.sum(arr_in != arr_out) == 0
 
 
-
-def referencewavefront(dpm):
+def referencewavefront(dpm, polarized=False):
     # Make a flat wavefront
-    wf_in_reference = hc.Wavefront(hc.Field(dpm.aperture, dpm.pupil_grid), dpm.wavelength)
-    return wf_in_reference
+    input_field = dpm.aperture
+    if polarized:
+        input_field = [dpm.aperture, dpm.aperture]
+    wf_reference = hc.Wavefront(hc.Field(input_field, dpm.pupil_grid), dpm.wavelength)
+    return wf_reference
 
 def testwavefront(dpm, num_modes=7, a=.1): # was eerst 5 en .4
     # Image with different input phase
     input_phase = zernike_mode_field(dpm, num_modes, a)
     field = hc.Field(dpm.aperture * np.exp(1j * input_phase), dpm.pupil_grid)
-    wf_in = hc.Wavefront(field, wavelength=dpm.wavelength)
-    return wf_in
+    wf = hc.Wavefront(field, wavelength=dpm.wavelength)
+    return wf
 
 def zernike_mode_field(dpm, num_modes, a):
     # Image with different input phase
@@ -122,3 +127,63 @@ def zernike_mode_field(dpm, num_modes, a):
 
 
 
+#%%
+
+
+# Probeer een array te maken van een plaatje
+def img_to_arr(filename, dims):
+    '''
+    Subsamples an images to fit in the given dimensions
+    Size of image must be smaller than dims
+    '''
+    img = Image.open(filename)
+    arr = np.flip(np.mean(np.asarray(img.split()), axis=0), axis=0)
+    stepx = arr.shape[0]//dims[0]
+    stepy = arr.shape[1]//dims[1]
+    arr = arr[::stepx, ::stepy]
+    arr = arr[(arr.shape[0]-dims[0])//2:, (arr.shape[1]-dims[1])//2:]
+    return arr[:dims[0], :dims[1]].flatten()
+
+def letterwavefront(dpm, polarized=True):
+    Rx = img_to_arr('Rx.png', dpm.pupil_grid.dims)
+    Ry = img_to_arr('Ry.png', dpm.pupil_grid.dims)
+    Ix = img_to_arr('Ix.png', dpm.pupil_grid.dims)
+    Iy = img_to_arr('Iy.png', dpm.pupil_grid.dims)
+    if polarized:
+        wf = hc.Wavefront(hc.Field([Rx+1j*Ix, Ry+1j*Iy], dpm.pupil_grid), dpm.wavelength)
+    else:
+        wf = hc.Wavefront(hc.Field(Rx+1j*Ix, dpm.pupil_grid), dpm.wavelength)
+    return wf
+
+
+# dims = dpm.pupil_grid.dims
+# Rx = img_to_arr('Ry.png', dims)
+
+
+# field = hc.Field(Rx, dpm.pupil_grid)
+# hc.imshow_field(field)
+# #wf_in = hc.Wavefront(field, dpm.wavelength)
+# #hc.imshow_field(wf_in.electric_field)
+
+# #%%
+# Rx = zernike_mode_field(dpm, 7, .1)
+# print(Rx.shape)
+# #%%
+# Rx = img_to_arr('Rx.png', dpm.pupil_grid.dims)
+# Ry = img_to_arr('Ry.png', dpm.pupil_grid.dims)
+# Ix = img_to_arr('Ix.png', dpm.pupil_grid.dims)
+# Iy = img_to_arr('Iy.png', dpm.pupil_grid.dims)
+# wf_in = hc.Wavefront(hc.Field([Rx+1j*Ix, Ry+1j*Iy], dpm.pupil_grid), dpm.wavelength)
+# imshow_intensity_and_phase(wf_in)
+# imshow_jones_vector(wf_in, title="wf_in")
+
+# #%%
+
+
+# arr = np.arange(1024)
+# print(arr)
+# dim = 256
+# step = len(arr)//dim
+# out = arr[::step]
+# print(out)
+# print(len(out))

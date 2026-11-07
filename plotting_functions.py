@@ -1,3 +1,4 @@
+#%%
 import hcipy as hc
 import matplotlib.pyplot as plt
 import numpy as np
@@ -110,48 +111,16 @@ def imshow_stokes_vector(wavefront, title="", filename="", show=True):
     plt.show()
 
 
-def imshow_real_imaginary(field, title="", filename="", show=True,
-                          vminI=None, vmaxI=None, vmaxp=None):
-    '''
-    Plot the real and imaginary parts of a complex numpy array
-    '''
-    if field.__class__.__name__ == "Wavefront":
-        field = field.electric_field.shaped
-    else:
-        field = field.shaped
-    ncols = 2
-    fig, axes = plt.subplots(ncols=ncols, layout='compressed',figsize=(4*ncols,4))
-
-    axes[0].set_title('Real')
-    img = axes[0].imshow(np.real(field), cmap='inferno', vmin=vminI, vmax=vmaxI)
-    fig.colorbar(img, ax=axes[0])
-
-    axes[1].set_title('Imaginary')
-    img = axes[1].imshow(np.imag(field), cmap='inferno')
-    fig.colorbar(img, ax=axes[1])
-
-    plt.suptitle(title)
-    if filename:
-        plt.savefig(filename, dpi=450)
-    if show:
-        plt.show()
-    plt.close()
-
-
-def imshow_jones_vector(field, title="", filename="", show=True,
+def imshow_jones_vector_ndarray(field, title="", filename="", show=True,
                         vmin=None, vmax=None):
     '''
     field : must be fully polarized
     '''
-    if field.__class__.__name__ == "Wavefront":
-        field = field.electric_field.shaped
-    elif field.__class__.__name__ == "OldStyleField":
-        field = field.shaped
     if len(field) != 2:
         raise TypeError(
             "Input Field must be fully polarized"
         )
-    field_x, field_y = field
+    field_x, field_y = np.flip(field, axis=1)
     Rx = np.real(field_x)
     Ry = np.real(field_y)
     Ix = np.imag(field_x)
@@ -187,6 +156,67 @@ def imshow_jones_vector(field, title="", filename="", show=True,
         plt.show()
     plt.close()
 
+def imshow_jones_vector_field(field, title="", filename="", show=True,
+                        vmin=None, vmax=None):
+    '''
+    field : must be fully polarized
+    '''
+    if field.__class__.__name__ == "Wavefront":
+        field = field.electric_field
+    if len(field) != 2:
+        raise TypeError(
+            "Input Field must be fully polarized"
+        )
+    field_x, field_y = field
+    Rx = np.real(field_x)
+    Ry = np.real(field_y)
+    Ix = np.imag(field_x)
+    Iy = np.imag(field_y)
+    if not vmin:
+        vmin = np.min([Rx, Ry, Ix, Iy])
+    if not vmax:
+        vmax = np.max([Rx, Ry, Ix, Iy])
+
+    fig, axes = plt.subplots(ncols=2, nrows=2, layout='compressed',figsize=(6,6))
+
+    axes[0,0].set_title('Real (x)')
+    img = hc.imshow_field(Rx, cmap='inferno', vmin=vmin, vmax=vmax, ax=axes[0,0])
+    fig.colorbar(img, ax=axes[0,0])
+
+    axes[0,1].set_title('Imaginary (x)')
+    img = hc.imshow_field(Ix, cmap='inferno', vmin=vmin, vmax=vmax, ax=axes[0,1])
+    fig.colorbar(img, ax=axes[0,1])
+
+
+    axes[1,0].set_title('Real (y)')
+    img = hc.imshow_field(Ry, cmap='inferno', vmin=vmin, vmax=vmax, ax=axes[1,0])
+    fig.colorbar(img, ax=axes[1,0])
+
+    axes[1,1].set_title('Imaginary (y)')
+    img = hc.imshow_field(Iy, cmap='inferno', vmin=vmin, vmax=vmax, ax=axes[1,1])
+    fig.colorbar(img, ax=axes[1,1])
+
+    plt.suptitle(title)
+    if filename:
+        plt.savefig(filename, dpi=450)
+    if show:
+        plt.show()
+    plt.close()
+
+def imshow_jones_vector(field, title="", filename="", show=True, 
+                               vmin=None, vmax=None):
+    '''
+    Plot intensity and phase of an unpolarized Wavefront or Field
+    '''
+    if field.__class__.__name__ in ["OldStyleField", "Wavefront"]:
+        return imshow_jones_vector_field(field, title, filename, show, vmin, vmax)
+    elif field.__class__.__name__ == "ndarray" and (field.dtype == "complex128"):
+        return imshow_jones_vector_ndarray(field, title, filename, show, vmin, vmax)
+
+    else:
+        raise NotImplementedError(
+            "This function does not currently support that type of input"
+        )
 
 
 def imshow_intensity_and_phase_wavefront(wf, title="", filename="", show=True, 
@@ -257,12 +287,13 @@ def imshow_intensity_and_phase_wavefront(wf, title="", filename="", show=True,
         plt.show()
     plt.close()
 
-
-def imshow_intensity_and_phase_electric_field(ef, title="", filename="", show=True, 
+def imshow_intensity_and_phase_field(ef, title="", filename="", show=True, 
                                               vminI=None, vmaxI=None, vmaxp=None):
     '''
     Plot intensity and phase of an electric field, given as an OldStyleField object
     '''
+    if ef.__class__.__name__ == "Wavefront":
+        ef = ef.electric_field
     ncols = 2
     fig, axes = plt.subplots(ncols=ncols, layout='compressed',figsize=(4*ncols,4))
 
@@ -286,11 +317,12 @@ def imshow_intensity_and_phase_electric_field(ef, title="", filename="", show=Tr
         plt.show()
     plt.close()
 
-def imshow_intensity_and_phase_complex128_ndarray(field, title="", filename="", show=True, 
+def imshow_intensity_and_phase_ndarray(field, title="", filename="", show=True, 
                                                   vminI=None, vmaxI=None, vmaxp=None):
     '''
     Plot intensity and phase of an electric field, given as a complex numpy array
     '''
+    field = np.flip(field, axis=0)
     ncols = 2
     fig, axes = plt.subplots(ncols=ncols, layout='compressed',figsize=(4*ncols,4))
 
@@ -315,22 +347,125 @@ def imshow_intensity_and_phase_complex128_ndarray(field, title="", filename="", 
         plt.show()
     plt.close()
 
-
 def imshow_intensity_and_phase(field, title="", filename="", show=True, 
                                vminI=None, vmaxI=None, vmaxp=None):
     '''
     Plot intensity and phase of a Wavefront or Field
     '''
-
-    if field.__class__.__name__ == "OldStyleField":
-        return imshow_intensity_and_phase_electric_field(field, title, filename, show, vminI, vmaxI, vmaxp)
-    elif field.__class__.__name__ == "Wavefront":
+    if field.__class__.__name__ == "Wavefront":
         return imshow_intensity_and_phase_wavefront(field, title, filename, show, vminI, vmaxI, vmaxp)
+    elif field.__class__.__name__ == "OldStyleField":
+        return imshow_intensity_and_phase_field(field, title, filename, show, vminI, vmaxI, vmaxp)
     elif field.__class__.__name__ == "ndarray" and (field.dtype == "complex128" or field.dtype == "float64"):
-        return imshow_intensity_and_phase_complex128_ndarray(field, title, filename, show, vminI, vmaxI, vmaxp)
+        return imshow_intensity_and_phase_ndarray(field, title, filename, show, vminI, vmaxI, vmaxp)
 
     else:
         raise NotImplementedError(
             "This function does not currently support that type of input"
         )
 
+
+def imshow_real_imaginary_ndarray(field, title="", filename="", show=True,
+                          vminI=None, vmaxI=None, vmaxp=None):
+    '''
+    Plot the real and imaginary parts of a complex numpy array
+    '''
+    field = np.flip(field, axis=0)
+    ncols = 2
+    fig, axes = plt.subplots(ncols=ncols, layout='compressed',figsize=(4*ncols,4))
+
+    axes[0].set_title('Real')
+    img = axes[0].imshow(np.real(field), cmap='inferno', vmin=vminI, vmax=vmaxI)
+    fig.colorbar(img, ax=axes[0])
+
+    axes[1].set_title('Imaginary')
+    img = axes[1].imshow(np.imag(field), cmap='inferno')
+    fig.colorbar(img, ax=axes[1])
+
+    plt.suptitle(title)
+    if filename:
+        plt.savefig(filename, dpi=450)
+    if show:
+        plt.show()
+    plt.close()
+
+def imshow_real_imaginary_field(field, title="", filename="", show=True,
+                          vmin=None, vmax=None):
+    '''
+    Plot the real and imaginary parts of a complex numpy array
+    '''
+    ncols = 2
+    fig, axes = plt.subplots(ncols=ncols, layout='compressed',figsize=(4*ncols,4))
+
+    axes[0].set_title('Real')
+    img = hc.imshow_field(np.real(field), cmap='inferno', vmin=vmin, vmax=vmax, ax=axes[0])
+    fig.colorbar(img, ax=axes[0])
+
+    axes[1].set_title('Imaginary')
+    img = hc.imshow_field(np.imag(field), cmap='inferno', ax=axes[1])
+    fig.colorbar(img, ax=axes[1])
+
+    plt.suptitle(title)
+    if filename:
+        plt.savefig(filename, dpi=450)
+    if show:
+        plt.show()
+    plt.close()
+
+def imshow_real_imaginary(field, title="", filename="", show=True, 
+                               vmin=None, vmax=None):
+    '''
+    Plot intensity and phase of an unpolarized Wavefront or Field
+    '''
+    if field.__class__.__name__ in ["Wavefront", "OldStyleField"]:
+        return imshow_real_imaginary_field(field, title, filename, show, vmin, vmax)
+    elif field.__class__.__name__ == "ndarray" and (field.dtype == "complex128"):
+        return imshow_real_imaginary_ndarray(field, title, filename, show, vmin, vmax)
+
+    else:
+        raise NotImplementedError(
+            "This function does not currently support that type of input"
+        )
+
+
+
+if __name__ == '__main__':
+    from diffractionphasemicroscope import make_scalar_dpm
+    from functions import letterwavefront
+    gamma = 4
+    wavelength = 1e-6
+    grating_amplitude = 1 # hoogte pieken en dalen in interferogram
+    f = .05
+    extent_pupilgrid = 3000e-6 
+    factor_period_pixelpitch = 5.88 # aantal pixels in fourier domein, daarmee ook 'zoom'
+    grating_period = 100e-6 # aantal pixels in fourier domein, maar niet de 'zoom'
+
+    dpm = make_scalar_dpm(wavelength, grating_period, grating_amplitude, 
+                    f, extent_pupilgrid, 
+                    gamma=gamma, 
+                    factor_period_pixelpitch=factor_period_pixelpitch,
+                    factor_spatialfilter_diameter=0.6)
+
+    # Volledig gepolariseerd wavefront
+    wf = letterwavefront(dpm, polarized=True)
+    field = wf.electric_field
+    arr = np.asarray(field.shaped)
+
+    imshow_jones_vector(wf, title=wf.__class__.__name__)
+    imshow_jones_vector(field, title=field.__class__.__name__)
+    imshow_jones_vector(arr, title=arr.__class__.__name__)
+    imshow_stokes_vector(wf)
+
+    # Ongepolariseerd wavefront
+    wf = letterwavefront(dpm, polarized=False)
+    field = wf.electric_field
+    arr = np.asarray(field.shaped)
+
+    imshow_real_imaginary(wf, title=wf.__class__.__name__)
+    imshow_real_imaginary(field, title=field.__class__.__name__)
+    imshow_real_imaginary(arr, title=arr.__class__.__name__)
+        
+    imshow_intensity_and_phase(wf, title=wf.__class__.__name__)
+    imshow_intensity_and_phase(field, title=field.__class__.__name__)
+    imshow_intensity_and_phase(arr, title=arr.__class__.__name__)
+    

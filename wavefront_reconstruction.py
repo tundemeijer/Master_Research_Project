@@ -1,3 +1,4 @@
+#%%
 from datetime import datetime
 
 import hcipy as hc
@@ -6,44 +7,20 @@ import numpy as np
 from scipy.optimize import minimize
 from tqdm import tqdm
 
-from diffractionphasemicroscope import make_dpm, scan_dpm
+from diffractionphasemicroscope import make_dpm, make_scalar_dpm, scan_dpm
 from functions import (
     complex_to_real,
     real_to_complex,
     referencewavefront,
     testwavefront,
 )
-from plotting_functions import get_suptitle_filename, imshow_intensity_and_phase
+from plotting_functions import (
+    get_suptitle_filename,
+    imshow_intensity_and_phase,
+    imshow_real_imaginary,
+)
+from functions import img_to_arr, letterwavefront
 
-
-def phase_reconstruction_fourier_scalar(interferogram, diameter, offset):
-    '''
-    In:
-        interferogram  --  Field or numpy array
-        diameter  --  integer, size of the sidelobe
-        offset  --  integer, distance from the center to the sidelobe
-    '''
-
-    F = np.fft.fftshift(np.fft.fft2(np.fft.ifftshift(interferogram)))
-    mask = np.asarray(hc.evaluate_supersampled(hc.make_circular_aperture(diameter, [0, offset]),
-                                               grid=hc.make_uniform_grid(F.shape, F.shape[0]), 
-                                               oversampling=2).shaped) # type: ignore
-    F_sideband = F*mask
-    F_centered = np.roll(F_sideband,shift=(-offset,0),axis=(0,1))
-
-    plt.imshow(np.log10(np.abs(F)))
-    plt.title("log10(fft(interferogram))")
-    plt.show()
-    # Show what's happening
-    ncols = 2
-    _fig, axes = plt.subplots(ncols=ncols, layout='compressed',figsize=(3*ncols,3))
-    axes[0].set_title('Not centered')
-    axes[0].imshow(np.log10(np.abs(F_sideband)))
-    axes[1].set_title('Centered')
-    axes[1].imshow(np.log10(np.abs(F_centered)))
-    plt.show()
-
-    return np.fft.fftshift(np.fft.ifft2(np.fft.ifftshift(F_centered)))
 
 def phase_reconstruction_fourier_polarization(interferogram, diameter, offset):
     '''
@@ -67,10 +44,10 @@ def phase_reconstruction_fourier_polarization(interferogram, diameter, offset):
     F_sideband_y = F*mask_y
     F_centered_y = np.roll(F_sideband_y,shift=(-offset,0),axis=(0,1))
 
+    # # Show what's happening
     # plt.imshow(np.log10(np.abs(F)))
     # plt.title("log10(fft(interferogram))")
     # plt.show()
-    # # Show what's happening
     # ncols = 2
     # fig, axes = plt.subplots(ncols=ncols, layout='compressed',figsize=(3*ncols,3))
     # axes[0].set_title('x')
@@ -80,7 +57,38 @@ def phase_reconstruction_fourier_polarization(interferogram, diameter, offset):
     # plt.show()
     field_x = np.fft.fftshift(np.fft.ifft2(np.fft.ifftshift(F_centered_x)))
     field_y = np.fft.fftshift(np.fft.ifft2(np.fft.ifftshift(F_centered_y)))
-    return np.conj([field_x, field_y]) * 1j
+    return [field_x, field_y] #np.conj([field_x, field_y]) * 1j
+
+
+def phase_reconstruction_fourier_scalar(interferogram, diameter, offset):
+    '''
+    In:
+        interferogram  --  Field or numpy array
+        diameter  --  integer, size of the sidelobe
+        offset  --  integer, distance from the center to the sidelobe
+    '''
+
+    F = np.fft.fftshift(np.fft.fft2(np.fft.ifftshift(interferogram)))
+    mask = np.asarray(hc.evaluate_supersampled(hc.make_circular_aperture(diameter, [0, offset]),
+                                               grid=hc.make_uniform_grid(F.shape, F.shape[0]), 
+                                               oversampling=2).shaped) # type: ignore
+    F_sideband = F*mask
+    F_centered = np.roll(F_sideband,shift=(-offset,0),axis=(0,1))
+
+    # Show what's happening
+    # plt.imshow(np.log10(np.abs(F)))
+    # plt.title("log10(fft(interferogram))")
+    # plt.show()
+    # ncols = 2
+    # _fig, axes = plt.subplots(ncols=ncols, layout='compressed',figsize=(3*ncols,3))
+    # axes[0].set_title('Not centered')
+    # axes[0].imshow(np.log10(np.abs(F_sideband)))
+    # axes[1].set_title('Centered')
+    # axes[1].imshow(np.log10(np.abs(F_centered)))
+    # plt.show()
+
+    field = np.fft.fftshift(np.fft.ifft2(np.fft.ifftshift(F_centered)))
+    return field #np.conj(field) * 1j
 
 
 if __name__ == '__main__':
@@ -91,26 +99,33 @@ if __name__ == '__main__':
     f = .05
     extent_pupilgrid = 3000e-6 
     factor_period_pixelpitch = 5.88 # aantal pixels in fourier domein, daarmee ook 'zoom'
-    grating_period = 42e-6 # aantal pixels in fourier domein, maar niet de 'zoom'
+    grating_period = 40e-6 # aantal pixels in fourier domein, maar niet de 'zoom'
+    factor_spatialfilter_diameter=.5
 
-    dpm = make_dpm(wavelength, grating_period, grating_amplitude, 
-                                         f, extent_pupilgrid, 
-                                         gamma=gamma, 
-                                         factor_period_pixelpitch=factor_period_pixelpitch,
-                                         factor_spatialfilter_diameter=0.6)
-
-    imshow_intensity_and_phase(testwavefront(dpm))
+    dpm = make_scalar_dpm(wavelength, grating_period, grating_amplitude, 
+                                        f, extent_pupilgrid, 
+                                        gamma=gamma, 
+                                        factor_period_pixelpitch=factor_period_pixelpitch,
+                                        factor_spatialfilter_diameter=factor_spatialfilter_diameter)
+    
+    Rx = img_to_arr('Rx.png', dpm.pupil_grid.dims)
+    Ix = img_to_arr('Ix.png', dpm.pupil_grid.dims)
+    wf_in = hc.Wavefront(hc.Field(Rx+1j*Ix, dpm.pupil_grid), dpm.wavelength)
+    #imshow_real_imaginary(wf_in)
+    #imshow_intensity_and_phase(wf_in)
     scan_dpm(dpm)
 
     wf_out_reference = dpm.forward(referencewavefront(dpm))
-    wf_out = dpm.forward(testwavefront(dpm))
-    wf_out_netjes = wf_out.intensity - wf_out_reference.intensity
-
+    wf_out = dpm.forward(wf_in)
+    wf_out_netjes = wf_out.intensity #- wf_out_reference.intensity
     offset = (dpm.pupil_grid.delta*dpm.pupil_grid.dims)[0] / dpm.grating.period
-    werkt = phase_reconstruction_fourier_scalar(np.asarray(wf_out_netjes.shaped), offset*dpm.factor_spatialfilter_diameter, offset)
+    werkt = phase_reconstruction_fourier_scalar(np.asarray(wf_out_netjes.shaped), 
+                                        offset*factor_spatialfilter_diameter, offset)
+    
+    imshow_real_imaginary(werkt, title=f"Reconstructed wavefront using Fourier transform\ngrating_period={grating_period}")
+    #imshow_intensity_and_phase(werkt, title="Reconstructed wavefront using Fourier transform")
 
-    imshow_intensity_and_phase(werkt, title="Reconstructed wavefront using Fourier transform")
-
+#%%
 
 def wavefront_reconstruction_scalar_zelfgemaakt(initial_guess, measurement, dpm, n_iter, method='conjugate', mode='wholefield'):
     ''' 
@@ -183,35 +198,39 @@ if __name__ == '__main__':
     factor_period_pixelpitch = 5.88 # aantal pixels in fourier domein, daarmee ook 'zoom'
     grating_period = 100e-6 # aantal pixels in fourier domein, maar niet de 'zoom'
 
-    dpm = make_dpm(wavelength, grating_period, grating_amplitude, 
+    dpm = make_scalar_dpm(wavelength, grating_period, grating_amplitude, 
                     f, extent_pupilgrid, 
                     gamma=gamma, 
                     factor_period_pixelpitch=factor_period_pixelpitch,
                     factor_spatialfilter_diameter=0.6)
 
-    wf_out = dpm.forward(testwavefront(dpm))
+    wf_in = letterwavefront(dpm, polarized=False)
+    imshow_real_imaginary(wf_in)
+    #imshow_intensity_and_phase(wf_in)
+    wf_out = dpm.forward(wf_in)
 
     first_guess = referencewavefront(dpm).electric_field
     n_iter = 10
     result_conj_field, errors_conj_field = wavefront_reconstruction_scalar_zelfgemaakt(first_guess, wf_out.intensity, dpm, n_iter, method='conjugate', mode='wholefield')
+    imshow_real_imaginary(result_conj_field)
     result_steep_field, errors_steep_field = wavefront_reconstruction_scalar_zelfgemaakt(first_guess, wf_out.intensity, dpm, n_iter, method='steepest', mode='wholefield')
-    result_conj_phase, errors_conj_phase = wavefront_reconstruction_scalar_zelfgemaakt(first_guess, wf_out.intensity, dpm, n_iter, method='conjugate', mode='phaseonly')
-    result_steep_phase, errors_steep_phase = wavefront_reconstruction_scalar_zelfgemaakt(first_guess, wf_out.intensity, dpm, n_iter, method='steepest', mode='phaseonly')
+    imshow_real_imaginary(result_steep_field)
+    # result_conj_phase, errors_conj_phase = wavefront_reconstruction_scalar_zelfgemaakt(first_guess, wf_out.intensity, dpm, n_iter, method='conjugate', mode='phaseonly')
+    # imshow_real_imaginary(result_conj_phase)
+    # result_steep_phase, errors_steep_phase = wavefront_reconstruction_scalar_zelfgemaakt(first_guess, wf_out.intensity, dpm, n_iter, method='steepest', mode='phaseonly')
+    # imshow_real_imaginary(result_steep_phase)
 
-    imshow_intensity_and_phase(result_conj_field)
-    imshow_intensity_and_phase(result_steep_field)
-    imshow_intensity_and_phase(result_conj_phase)
-    imshow_intensity_and_phase(result_steep_phase)
-
+    
     plt.plot(errors_steep_field, label='steepest descent, whole field')
     plt.plot(errors_conj_field, label='conjugate gradient, whole field')
-    plt.plot(errors_steep_phase, label='steepest descent, phase only')
-    plt.plot(errors_conj_phase, label='conjugate gradient, phase only')
+    # plt.plot(errors_steep_phase, label='steepest descent, phase only')
+    # plt.plot(errors_conj_phase, label='conjugate gradient, phase only')
     plt.yscale('log')
     plt.legend()
     plt.show()
 
-def wavefront_reconstruction_scalar(initial_guess, measurement, dpm, method='Newton-CG', mode='phaseonly', show=True):
+#%%
+def wavefront_reconstruction_scalar(initial_guess, measurement, dpm, method='Newton-CG', mode='wholefield', show=True):
     '''
     Reconstruct an incoming electric field on a Diffraction Phase Microscope, using backpropagation
     Uses scipy for minimizing the cost function
@@ -264,7 +283,10 @@ if __name__ == '__main__':
                     factor_period_pixelpitch=factor_period_pixelpitch,
                     factor_spatialfilter_diameter=0.6)
 
-    wf_out = dpm.forward(testwavefront(dpm))
+    wf_in = letterwavefront(dpm, polarized=False)
+    imshow_intensity_and_phase(wf_in)
+    wf_out = dpm.forward(wf_in)#testwavefront(dpm))
+    imshow_intensity_and_phase(wf_out)
     guess = referencewavefront(dpm).electric_field
 
     for method in ['Newton-CG']:
