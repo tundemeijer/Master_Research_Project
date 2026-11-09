@@ -3,73 +3,10 @@ import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib import gridspec
 
-from plotting_functions import get_suptitle_filename, imshow_intensity_and_phase, imshow_jones_vector
+from plotting_functions import (
+    get_suptitle_filename,
+)
 
-
-def make_dpm(wavelength, grating_period, grating_amplitude, 
-            focal_length, extent_pupilgrid: float,
-            factor_spatialfilter_diameter=0.6,
-            gamma=4, factor_period_pixelpitch=5.88,
-            type = 'polarization'
-            ):
-    '''
-    Returns a PolarizationDPM or ScalarDPM object
-        factor_period_pixelpitch = 5.88 -- lower values cause aliasing in the focal plane
-        factor_spatialfilter_diameter = 0.6 -- higher values cause overlap in the fourier transform of the interferogram
-    '''
-    f1, f2 = focal_length, focal_length
-    pixelpitch = grating_period / factor_period_pixelpitch
-
-    camera_diagonal = np.sqrt(2*extent_pupilgrid**2)
-    pinhole_diameter = 2.44 * wavelength * f2 / (gamma * camera_diagonal)
-    
-    hole_spacing = wavelength * f1 / grating_period
-    spatialfilter_diameter = hole_spacing * factor_spatialfilter_diameter
-
-    extent_focalgrid_y = 2*hole_spacing + 1.5*spatialfilter_diameter
-    extent_focalgrid_x = extent_focalgrid_y #spatialfilter_diameter*1.5
-    extent_focalgrid = np.array([extent_focalgrid_x, extent_focalgrid_y])
-    dims_focalgrid = extent_focalgrid/pixelpitch
-    dims_pupilgrid = np.array([extent_pupilgrid / pixelpitch, extent_pupilgrid / pixelpitch])
-
-    hole_diameter_center = pinhole_diameter # put pinhole in the middle
-    hole_diameter_side = spatialfilter_diameter
-    
-    if type=='polarization':
-        dpm = PolarizationDPM(dims_pupilgrid, extent_pupilgrid,
-                            dims_focalgrid, extent_focalgrid, f1, f2,
-                            grating_period, grating_amplitude,
-                            hole_diameter_side, hole_diameter_center, 
-                            hole_spacing, wavelength)
-    elif type=='scalar':
-        dpm = ScalarDPM(dims_pupilgrid, extent_pupilgrid,
-                            dims_focalgrid, extent_focalgrid, f1, f2,
-                            grating_period, grating_amplitude,
-                            hole_diameter_side, hole_diameter_center, 
-                            hole_spacing, wavelength)
-    return dpm
-    
-def make_scalar_dpm(wavelength, grating_period, grating_amplitude, 
-            focal_length, extent_pupilgrid: float,
-            factor_spatialfilter_diameter=0.6,
-            gamma=4, factor_period_pixelpitch=5.88 
-            ):
-    return make_dpm(wavelength, grating_period, grating_amplitude, 
-            focal_length, extent_pupilgrid,
-            factor_spatialfilter_diameter,
-            gamma, factor_period_pixelpitch, type='scalar'
-            )
-
-def make_polarization_dpm(wavelength, grating_period, grating_amplitude, 
-            focal_length, extent_pupilgrid: float,
-            factor_spatialfilter_diameter=0.6,
-            gamma=4, factor_period_pixelpitch=5.88 
-            ):
-    return make_dpm(wavelength, grating_period, grating_amplitude, 
-            focal_length, extent_pupilgrid,
-            factor_spatialfilter_diameter,
-            gamma, factor_period_pixelpitch, type='polarization'
-            )
 
 class PolarizationDPM:
     '''
@@ -138,8 +75,8 @@ class PolarizationDPM:
         Propagate a wavefront forward through the DPM
         '''
         wf_in_L, wf_in_R = self.circsplit.forward(wf_in)
-        after_grating_L = self.grating_L.forward(wf_in_L)
-        after_grating_R = self.grating_R.forward(wf_in_R)
+        after_grating_L = wf_in_L #self.grating_L.forward(wf_in_L)
+        after_grating_R = wf_in_R #self.grating_R.forward(wf_in_R)
         after_grating = hc.Wavefront(after_grating_L.electric_field + after_grating_R.electric_field, self.wavelength)
         
         before_holes = self.lens1.forward(after_grating)
@@ -171,8 +108,8 @@ class PolarizationDPM:
         after_grating_L = qwp(after_grating_L)
         after_grating_R = qwp(after_grating_R)
 
-        before_grating_L = self.grating_L.backward(after_grating_L)
-        before_grating_R = self.grating_R.backward(after_grating_R)
+        before_grating_L = after_grating_L #self.grating_L.backward(after_grating_L)
+        before_grating_R = after_grating_R #self.grating_R.backward(after_grating_R)
         before_grating = hc.Wavefront(before_grating_L.electric_field + before_grating_R.electric_field, self.wavelength)
         
         gat = hc.Apodizer(self.aperture) # Chop off stuff that should be out of view
@@ -254,11 +191,77 @@ class ScalarDPM:
         gat = hc.Apodizer(self.aperture) # Chop off stuff that should be out of view
         return gat(wf_in)
 
-def scan_dpm(dpm, show=True):
+def make_dpm(wavelength, grating_period, grating_amplitude, 
+            focal_length, extent_pupilgrid: float,
+            factor_spatialfilter_diameter=0.6,
+            gamma=4, factor_period_pixelpitch=5.88,
+            type = 'polarization'
+            ):
+    '''
+    Returns a PolarizationDPM or ScalarDPM object
+        factor_period_pixelpitch = 5.88 -- lower values cause aliasing in the focal plane
+        factor_spatialfilter_diameter = 0.6 -- higher values cause overlap in the fourier transform of the interferogram
+    '''
+    f1, f2 = focal_length, focal_length
+    pixelpitch = grating_period / factor_period_pixelpitch
+
+    camera_diagonal = np.sqrt(2*extent_pupilgrid**2)
+    pinhole_diameter = 2.44 * wavelength * f2 / (gamma * camera_diagonal)
+    
+    hole_spacing = wavelength * f1 / grating_period
+    spatialfilter_diameter = hole_spacing * factor_spatialfilter_diameter
+
+    extent_focalgrid_y = 2*hole_spacing + 1.5*spatialfilter_diameter
+    extent_focalgrid_x = extent_focalgrid_y #spatialfilter_diameter*1.5
+    extent_focalgrid = np.array([extent_focalgrid_x, extent_focalgrid_y])
+    dims_focalgrid = extent_focalgrid/pixelpitch
+    dims_pupilgrid = np.array([extent_pupilgrid / pixelpitch, extent_pupilgrid / pixelpitch])
+
+    hole_diameter_center = pinhole_diameter # put pinhole in the middle
+    hole_diameter_side = spatialfilter_diameter
+    
+    if type=='polarization':
+        dpm = PolarizationDPM(dims_pupilgrid, extent_pupilgrid,
+                            dims_focalgrid, extent_focalgrid, f1, f2,
+                            grating_period, grating_amplitude,
+                            hole_diameter_side, hole_diameter_center, 
+                            hole_spacing, wavelength)
+    elif type=='scalar':
+        dpm = ScalarDPM(dims_pupilgrid, extent_pupilgrid,
+                            dims_focalgrid, extent_focalgrid, f1, f2,
+                            grating_period, grating_amplitude,
+                            hole_diameter_side, hole_diameter_center, 
+                            hole_spacing, wavelength)
+    return dpm
+    
+def make_scalar_dpm(wavelength, grating_period, grating_amplitude, 
+            focal_length, extent_pupilgrid: float,
+            factor_spatialfilter_diameter=0.6,
+            gamma=4, factor_period_pixelpitch=5.88 
+            ):
+    return make_dpm(wavelength, grating_period, grating_amplitude, 
+            focal_length, extent_pupilgrid,
+            factor_spatialfilter_diameter,
+            gamma, factor_period_pixelpitch, type='scalar'
+            )
+
+def make_polarization_dpm(wavelength, grating_period, grating_amplitude, 
+            focal_length, extent_pupilgrid: float,
+            factor_spatialfilter_diameter=0.6,
+            gamma=4, factor_period_pixelpitch=5.88 
+            ):
+    return make_dpm(wavelength, grating_period, grating_amplitude, 
+            focal_length, extent_pupilgrid,
+            factor_spatialfilter_diameter,
+            gamma, factor_period_pixelpitch, type='polarization'
+            )
+
+
+def scan_polarization_dpm(dpm, show=True):
     '''
     Show what happens inside a diffraction phase microscope, with a flat input wavefront
     In:
-        dpm     ScalarDPM object
+        dpm     PolarizationDPM object
     '''
     # Input wavefront
     wf_in = hc.Wavefront(hc.Field(dpm.aperture, dpm.pupil_grid), dpm.wavelength)
@@ -282,7 +285,7 @@ def scan_dpm(dpm, show=True):
                            width_ratios=[1,1,2,2],
                            height_ratios=[3,1,1])
 
-    suptitle, filename = get_suptitle_filename(dpm)
+    suptitle, _filename = get_suptitle_filename(dpm)
 
     # Hoeveel licht gaat er door beide gaten?
     hole_1 = hc.Apodizer(hc.evaluate_supersampled(hc.make_circular_aperture(dpm.side_hole_diameter, [0,dpm.hole_spacing]), dpm.focal_grid, dpm.oversampling))
@@ -339,23 +342,87 @@ def scan_dpm(dpm, show=True):
     plt.close()
 
 
-
-
-if __name__ == '__main__':
+def scan_scalar_dpm(dpm, show=True):
     '''
-    Only execute when run as a script
+    Show what happens inside a diffraction phase microscope, with a flat input wavefront
+    In:
+        dpm     ScalarDPM object
     '''
-    gamma = 4
-    wavelength = 1e-6
-    grating_amplitude = 1 # hoogte pieken en dalen in interferogram
-    f = .05
-    extent_pupilgrid = 3000e-6 
-    factor_period_pixelpitch = 5.88 # aantal pixels in fourier domein, daarmee ook 'zoom'
-    grating_period = 42e-6 # aantal pixels in fourier domein, maar niet de 'zoom'
+    # Input wavefront
+    wf_in = hc.Wavefront(hc.Field(dpm.aperture, dpm.pupil_grid), dpm.wavelength)
 
-    dpm = make_dpm(wavelength, grating_period, grating_amplitude, 
-                    f, extent_pupilgrid, 
-                    gamma=gamma, 
-                    factor_period_pixelpitch=factor_period_pixelpitch,
-                    factor_spatialfilter_diameter=0.6)
-    scan_dpm(dpm)
+    # Through each component of the dpm
+    after_grating = dpm.grating(wf_in)
+    before_holes = dpm.lens1(after_grating) 
+    after_holes = dpm.holes(before_holes)
+    wf_out_reference = dpm.lens2(after_holes)
+
+    interferogram = np.asarray((wf_out_reference.intensity).shaped)
+    F = np.fft.fftshift(np.fft.fft2(np.fft.ifftshift(interferogram)))
+
+    # Examine center slice just before the holes
+    field = before_holes.intensity
+    center_slice = field.shaped[:, field.shaped.shape[1]//2]
+    
+
+    fig = plt.figure(figsize=(14,7),layout='compressed')
+    gs = gridspec.GridSpec(3, 4, figure=fig, 
+                           width_ratios=[1,1,2,2],
+                           height_ratios=[3,1,1])
+
+    suptitle, _filename = get_suptitle_filename(dpm)
+
+    # Hoeveel licht gaat er door beide gaten?
+    hole_1 = hc.Apodizer(hc.evaluate_supersampled(hc.make_circular_aperture(dpm.side_hole_diameter, [0,dpm.hole_spacing]), dpm.focal_grid, dpm.oversampling))
+    hole_0 = hc.Apodizer(hc.evaluate_supersampled(hc.make_circular_aperture(dpm.center_hole_diameter), dpm.focal_grid, dpm.oversampling))
+    suptitle += f"\nintensity through holes: ({np.sum(hole_0(before_holes).intensity):.0f} , {np.sum(hole_1(before_holes).intensity):.0f})"
+    
+    
+    fig.suptitle(suptitle)
+
+    ax = fig.add_subplot(gs[0,0])
+    ax.set_title('log10(intensity)\njust before the holes')
+    img = hc.imshow_field(np.log10(before_holes.intensity), vmin=-15, vmax=4.2, cmap='inferno', ax=ax)
+    fig.colorbar(img, ax=ax)
+
+    ax = fig.add_subplot(gs[1,0:2])
+    ax.set_title("center slice")
+    ax.axvline(dpm.hole_spacing-dpm.side_hole_diameter*0.5, -8.2, 4.2, c='gray')
+    ax.axvline(dpm.hole_spacing+dpm.side_hole_diameter*0.5, -8.2, 4.2, c='gray')
+    ax.plot(field.grid.y.reshape(field.shaped.shape)[:,0], np.log10(center_slice))
+    ax.set_ylim(-8.2, 4.2)
+
+    ax = fig.add_subplot(gs[0,1])
+    ax.set_title('log10(intensity)\njust after the holes')
+    img = hc.imshow_field(np.log10(after_holes.intensity), cmap='inferno', ax=ax)
+    fig.colorbar(img, ax=ax)
+
+    ax = fig.add_subplot(gs[0,2])
+    ax.set_title('interferogram')
+    img = hc.imshow_field(wf_out_reference.intensity, vmin=0, vmax=0.35, cmap="inferno", ax=ax)
+    fig.colorbar(img, ax=ax)
+
+    ax = fig.add_subplot(gs[1,2:4])
+    ax.set_title("center slice (vertical)")
+    centerslice_interferogram_y = wf_out_reference.intensity.shaped[:, wf_out_reference.intensity.shaped.shape[1]//2]
+    ax.plot(wf_out_reference.intensity.grid.y.reshape(wf_out_reference.intensity.shaped.shape)[:,0], 
+            centerslice_interferogram_y)
+    ax.set_ylim(0, 0.35)
+
+    ax = fig.add_subplot(gs[2,2:4])
+    ax.set_title("center slice (horizontal)")
+    centerslice_interferogram_x = wf_out_reference.intensity.shaped[wf_out_reference.intensity.shaped.shape[0]//2,:]
+    ax.plot(wf_out_reference.intensity.grid.x.reshape(wf_out_reference.intensity.shaped.shape)[0,:], 
+            centerslice_interferogram_x)
+    ax.set_ylim(0, 0.35)
+
+    ax = fig.add_subplot(gs[0,3])
+    ax.set_title("log10(fft(interferogram))")
+    img = ax.imshow(np.log10(np.abs(F)), vmin=-15, vmax=5)
+    fig.colorbar(img, ax=ax)
+
+    # plt.savefig(f"images/scan_{filename}.png", dpi=450)
+    if show:
+        plt.show()
+    plt.close()
+
