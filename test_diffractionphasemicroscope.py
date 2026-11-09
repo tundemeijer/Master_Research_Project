@@ -113,6 +113,9 @@ def test_scan_scalar_dpm():
 
 # test_scan_scalar_dpm()
 
+
+
+
 def test_scan_polarization_dpm():
     gamma = 4
     wavelength = 1e-6
@@ -129,4 +132,4 @@ def test_scan_polarization_dpm():
                     factor_spatialfilter_diameter=0.6)
     scan_polarization_dpm(dpm)
 
-test_scan_polarization_dpm()
+# test_scan_polarization_dpm()
