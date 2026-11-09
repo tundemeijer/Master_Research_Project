@@ -84,15 +84,6 @@ class PolarizationDPM:
         after_holes = self.holes.forward(before_holes)
         wf_out = self.lens2.forward(after_holes)
 
-        # imshow_jones_vector(wf_in_L, title="wf_in_L")
-        # imshow_jones_vector(wf_in_R, title="wf_in_R")
-        # imshow_jones_vector(after_grating_L, title="after_grating_L")
-        # imshow_jones_vector(after_grating_R, title="after_grating_R")
-        # imshow_jones_vector(after_grating, title="after_grating")
-        # imshow_jones_vector(before_holes, title="before_holes") 
-        # imshow_jones_vector(after_holes, title="after_holes")
-        # imshow_jones_vector(wf_out, title="wf_out")
-
         return wf_out
 
     def backward(self, wf_out):
@@ -115,14 +106,7 @@ class PolarizationDPM:
         
         gat = hc.Apodizer(self.aperture) # Chop off stuff that should be out of view
         
-        # imshow_jones_vector(after_holes, title="after_holes")
-        # imshow_jones_vector(before_holes, title="before_holes") 
-        # imshow_jones_vector(after_grating, title="after_grating")
-        # imshow_jones_vector(after_grating_L)
-        # imshow_jones_vector(after_grating_R)
-        # imshow_jones_vector(before_grating)
-
-        return gat(before_grating)
+        return before_grating
 
 
 class ScalarDPM:
@@ -190,7 +174,7 @@ class ScalarDPM:
         '''
         wf_in = self.grating.backward(self.lens1.backward(self.holes.backward(self.lens2.backward(wf_out))))
         gat = hc.Apodizer(self.aperture) # Chop off stuff that should be out of view
-        return gat(wf_in)
+        return wf_in
 
 
 def make_dpm(wavelength, grating_period, grating_amplitude, 
@@ -259,7 +243,7 @@ def make_polarization_dpm(wavelength, grating_period, grating_amplitude,
             )
 
 
-def scan_scalar_dpm(dpm, show=True):
+def scan_scalar_dpm(dpm, show=True, save=False):
     '''
     Show what happens inside a diffraction phase microscope, with a flat input wavefront
     In:
@@ -287,7 +271,7 @@ def scan_scalar_dpm(dpm, show=True):
                            width_ratios=[1,1,2,2],
                            height_ratios=[3,1,1])
 
-    suptitle, _filename = get_suptitle_filename(dpm)
+    suptitle, filename = get_suptitle_filename(dpm)
 
     # Hoeveel licht gaat er door beide gaten?
     hole_1 = hc.Apodizer(hc.evaluate_supersampled(hc.make_circular_aperture(dpm.side_hole_diameter, [0,dpm.hole_spacing]), dpm.focal_grid, dpm.oversampling))
@@ -338,13 +322,14 @@ def scan_scalar_dpm(dpm, show=True):
     img = ax.imshow(np.log10(np.abs(F)), vmin=-15, vmax=5)
     fig.colorbar(img, ax=ax)
 
-    # plt.savefig(f"images/scan_{filename}.png", dpi=450)
+    if save:
+        plt.savefig(f"images/scan_{filename}.png", dpi=450)
     if show:
         plt.show()
     plt.close()
 
 
-def scan_polarization_dpm(dpm, show=True):
+def scan_polarization_dpm(dpm, show=True, save=False):
     '''
     Show what happens inside a diffraction phase microscope, with a flat input wavefront
     In:
@@ -376,7 +361,7 @@ def scan_polarization_dpm(dpm, show=True):
                            width_ratios=[1,1,2,2],
                            height_ratios=[3,1,1])
 
-    suptitle, _filename = get_suptitle_filename(dpm)
+    suptitle, filename = get_suptitle_filename(dpm)
 
     # Hoeveel licht gaat er door beide gaten?
     hole_1 = hc.Apodizer(hc.evaluate_supersampled(hc.make_circular_aperture(dpm.side_hole_diameter, [0,dpm.hole_spacing]), dpm.focal_grid, dpm.oversampling))
@@ -427,7 +412,8 @@ def scan_polarization_dpm(dpm, show=True):
     img = ax.imshow(np.log10(np.abs(F)), vmin=-15, vmax=5)
     fig.colorbar(img, ax=ax)
 
-    # plt.savefig(f"images/scan_{filename}.png", dpi=450)
+    if save:
+        plt.savefig(f"images/scan_{filename}.png", dpi=450)
     if show:
         plt.show()
     plt.close()
