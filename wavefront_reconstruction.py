@@ -4,10 +4,7 @@ import numpy as np
 from scipy.optimize import minimize
 from tqdm import tqdm
 
-from functions import (
-    complex_to_real,
-    real_to_complex,
-)
+from functions import complex_to_real, jones_to_real, real_to_complex, real_to_jones
 
 
 def fourier_reconstruction_scalar(interferogram, diameter, offset, show=False):
@@ -80,7 +77,7 @@ def fourier_reconstruction_polarization(interferogram, diameter, offset, show=Fa
     field_y = np.fft.fftshift(np.fft.ifft2(np.fft.ifftshift(F_centered_y)))
     field_x = np.rot90(field_x,2).flatten()
     field_y = np.rot90(field_y,2).flatten()
-    return np.array([field_x, field_y]) *1j
+    return np.array([field_x, field_y])
 
 
 def nonlinear_reconstruction_scalar_zelfgemaakt(initial_guess, measurement, dpm, n_iter, method='conjugate', mode='wholefield'):
@@ -181,3 +178,108 @@ def nonlinear_reconstruction_scalar(initial_guess, measurement, dpm, method='New
         options={'maxiter':maxiter})
     print(result)
     return hc.Field(real_to_complex(result.x), dpm.pupil_grid)
+
+
+def nonlinear_reconstruction_polarization_zelfgemaakt(initial_guess, measurement, dpm, n_iter, method='conjugate', mode='wholefield', show=True):
+    '''
+    Reconstruct an incoming electric field on a Diffraction Phase Microscope, using backpropagation
+    Two possible methods: steepest descent, or conjugate gradient
+    Reconstructs the entire electric field
+    TODO: add option for reconstructing only the phase
+    In:
+        initial_guess : Field
+        measurement : intensity
+        dpm : PolarizationDPM
+        method: Newton-CG seems the best, CG also works, L-BFGS-B is faster but less accurate
+    Out: 
+        guess: Field
+        errors: value of the loss function at each step
+    '''
+    guess = jones_to_real(initial_guess)
+    weights = np.ones_like(measurement)
+
+    def costfunction(guess):
+        guess = real_to_jones(guess)
+        Eout = dpm.forward(hc.Wavefront(hc.Field(guess, dpm.pupil_grid), dpm.wavelength)).electric_field
+        I = np.abs(Eout)**2
+        J = weights * (measurement - I)**2
+        return np.sum(J)
+
+    def gradient(guess):
+        guess = real_to_jones(guess)
+        Eout = dpm.forward(hc.Wavefront(hc.Field(guess, dpm.pupil_grid), dpm.wavelength)).electric_field
+        I = np.abs(Eout)**2
+        dI = -2 * weights * (measurement - I) # Gradient of cost function
+        dEout = 2 * dI * Eout # Gradient of output electric field
+        dEin = dpm.backward(hc.Wavefront(dEout, dpm.wavelength)).electric_field # Gradient of input electric field
+        return jones_to_real(dEin)
+
+    errors = []
+    learning_rate = 1
+    gamma = 0
+
+    grad_prev = gradient(guess) #grad
+    step_direction_prev = grad_prev #grad
+    
+    for i in tqdm(range(1,n_iter+1)):
+        J = costfunction(guess)
+        errors.append(J)
+
+        grad = gradient(guess)
+        if method=='conjugate':
+            gamma = np.dot((grad - grad_prev), grad) / np.dot(grad_prev, grad_prev)
+            step_direction = grad + gamma * step_direction_prev
+        else:
+            step_direction = grad # if not using conjugate
+        
+        learning_rate = minimize(fun=lambda x: costfunction(guess - x * step_direction), x0=learning_rate).x  # noqa: B023
+
+        if mode == 'wholefield':
+            guess = guess - grad * learning_rate
+        # elif mode == 'phaseonly':
+        #     dPh = np.imag(grad * np.conjugate(guess))
+        #     phase = np.angle(guess) - learning_rate * dPh
+        #     guess = np.abs(guess) * np.exp(1j * phase)
+
+    guess = hc.Field(real_to_jones(guess), dpm.pupil_grid)
+    return guess, errors
+
+def nonlinear_reconstruction_polarization(initial_guess, measurement, dpm, method='Newton-CG', mode='wholefield', show=True, maxiter=None):
+    '''
+    Reconstruct an incoming electric field on a Diffraction Phase Microscope, using backpropagation
+    Uses scipy for minimizing the cost function
+    Reconstructs the entire electric field
+    TODO: add option for reconstructing only the phase
+    In:
+        initial_guess : Field
+        measurement : intensity
+        dpm : PolarizationDPM
+        method: Newton-CG seems the best, CG also works, L-BFGS-B is faster but less accurate
+    Out: 
+        guess: Field
+        errors: value of the loss function at each step
+    '''
+    initial_guess = jones_to_real(initial_guess)
+    weights = np.ones_like(measurement)
+
+    def costfunction(guess):
+        guess = real_to_jones(guess)
+        Eout = dpm.forward(hc.Wavefront(hc.Field(guess, dpm.pupil_grid), dpm.wavelength)).electric_field
+        I = np.abs(Eout)**2
+        J = weights * (measurement - I)**2
+        return np.sum(J)
+
+    def gradient(guess):
+        guess = real_to_jones(guess)
+        Eout = dpm.forward(hc.Wavefront(hc.Field(guess, dpm.pupil_grid), dpm.wavelength)).electric_field
+        I = np.abs(Eout)**2
+        dI = -2 * weights * (measurement - I) # Gradient of cost function
+        dEout = 2 * dI * Eout # Gradient of output electric field
+        dEin = dpm.backward(hc.Wavefront(dEout, dpm.wavelength)).electric_field # Gradient of input electric field
+        return jones_to_real(dEin)
+
+    result = minimize(costfunction, x0=initial_guess, method=method, jac=gradient, 
+                        options={'maxiter':maxiter}
+                        )
+    print(result)
+    return hc.Field(real_to_jones(result.x), dpm.pupil_grid)
