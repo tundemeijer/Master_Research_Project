@@ -1,7 +1,13 @@
+from datetime import datetime
+
 import hcipy as hc
 import numpy as np
 from PIL import Image
 
+
+def today():
+    now = datetime.today()  # noqa: DTZ002
+    return str(now.year)+str(now.month)+str(now.day)
 
 def complex_to_real(field):
     '''
@@ -49,12 +55,25 @@ def real_to_jones(arr):
     Rx, Ix, Ry, Iy = np.split(arr, 4)
     return np.array([Rx + 1j*Ix , Ry + 1j*Iy])
 
-
-def referencewavefront(dpm, polarized=False):
+def wrap_phase(arr):
+    mask1 = arr>np.pi
+    arr -= mask1*2*np.pi
+    mask2 = arr<-np.pi
+    arr += mask2*2*np.pi
+    return arr
+    
+def referencewavefront(dpm, polarized=False, shape="circle"):
     # Make a flat wavefront
-    input_field = dpm.aperture
+    if shape=="circle":
+        aperture = dpm.aperture
+    elif shape=="rectangle":
+        aperture = hc.evaluate_supersampled(hc.make_rectangular_aperture(dpm.pupil_grid.delta*dpm.pupil_grid.dims), #field_gerenator
+                                            dpm.pupil_grid, dpm.oversampling)
+    else:
+        raise ValueError ( f"shape should be either \'circle\' or \'rectangle\', not {shape}" )
+    input_field = aperture
     if polarized:
-        input_field = [dpm.aperture, dpm.aperture]
+        input_field = [aperture, aperture]
     wf_reference = hc.Wavefront(hc.Field(input_field, dpm.pupil_grid), dpm.wavelength)
     return wf_reference
 
@@ -74,8 +93,6 @@ def zernike_mode_field(dpm, num_modes, a):
 
 
 def deduce_polarization_from_array(arr):
-    # Unpolarized: (N,) or (N, N)
-    # Fully polarized: (2, N) or (2, N, N)
     # Partially polarized: (2, 2, N) or (2, 2, N, N)
     shape = arr.shape
     if (len(shape) in [3,4]) and shape[0]==2 and shape[1]==2:
@@ -85,6 +102,7 @@ def deduce_polarization_from_array(arr):
             shaped=True
         elif len(shape)==3:
             shaped=False
+    # Fully polarized: (2, N) or (2, N, N)
     elif (len(shape) in [2,3]) and shape[0]==2:
         polarized=True
         partially_polarized=False
@@ -92,6 +110,7 @@ def deduce_polarization_from_array(arr):
             shaped=True
         elif len(shape)==2:
             shaped=False
+    # Unpolarized: (N,) or (N, N)
     elif len(shape) in [1,2]:
         polarized=False
         partially_polarized=False
@@ -117,29 +136,23 @@ def letterwavefront(dpm, polarized=True, type="RI", size="klein"):
     RI = real and imaginary
     APh = amplitude and phase
     '''
-    path = "letters/"
-    if size=="klein":
-        path += "letters_klein/"
-    elif size=="groot":
-        path += "letters_groot/"
-
     if type == "RI":
-        Rx = img_to_arr(path+'Rx.png', dpm.pupil_grid.dims)
-        Ix = img_to_arr(path+'Ix.png', dpm.pupil_grid.dims)
+        Rx = img_to_arr(f'letters/Rx-{size}.png', dpm.pupil_grid.dims)
+        Ix = img_to_arr(f'letters/Ix-{size}.png', dpm.pupil_grid.dims)
         if polarized:
-            Ry = img_to_arr(path+'Ry.png', dpm.pupil_grid.dims)
-            Iy = img_to_arr(path+'Iy.png', dpm.pupil_grid.dims)
+            Ry = img_to_arr(f'letters/Ry-{size}.png', dpm.pupil_grid.dims)
+            Iy = img_to_arr(f'letters/Iy-{size}.png', dpm.pupil_grid.dims)
             x = (Rx+1j*Ix).flatten()
             y = (Ry+1j*Iy).flatten()
             field = np.array([x, y])
         else:
             field = Rx+1j*Ix
     elif type == "APh":
-        Ax = img_to_arr(path+'Ax.png', dpm.pupil_grid.dims)
-        Phx = img_to_arr(path+'fx.png', dpm.pupil_grid.dims)
+        Ax = img_to_arr(f'letters/Ax-{size}.png', dpm.pupil_grid.dims)
+        Phx = img_to_arr(f'letters/fx-{size}.png', dpm.pupil_grid.dims)
         if polarized:
-            Ay = img_to_arr(path+'Ay.png', dpm.pupil_grid.dims)
-            Phy = img_to_arr(path+'fy.png', dpm.pupil_grid.dims)
+            Ay = img_to_arr(f'letters/Ay-{size}.png', dpm.pupil_grid.dims)
+            Phy = img_to_arr(f'letters/fy-{size}.png', dpm.pupil_grid.dims)
             x = (Ax * np.exp(1j * Phx)).flatten()
             y = (Ay * np.exp(1j * Phy)).flatten()
             field = np.array([x, y])

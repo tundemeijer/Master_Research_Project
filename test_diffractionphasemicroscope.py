@@ -120,7 +120,7 @@ def test_scan_dpm():
     scan_dpm(dpm)
 
 if __name__ == "__main__":
-    # test_4f_system()
-    # test_polarizationdpm()
-    # test_scalardpm()
+    test_4f_system()
+    test_polarizationdpm()
+    test_scalardpm()
     test_scan_dpm()

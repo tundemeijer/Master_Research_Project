@@ -40,6 +40,19 @@ wf_parpol = hc.Wavefront(hc.Field(dpm.aperture, dpm.pupil_grid), dpm.wavelength,
 field_parpol = wf_parpol.electric_field
 arr_parpol = np.asarray(field_parpol.shaped)
 
+def test_deduce_polarization_from_array():
+    assert deduce_polarization_from_array(field_scalar) == (False, False, False)
+    assert deduce_polarization_from_array(field_scalar.shaped) == (False, False, True)
+    assert deduce_polarization_from_array(arr_scalar) == (False, False, True)
+
+    assert deduce_polarization_from_array(field_pol) == (True, False, False)
+    assert deduce_polarization_from_array(field_pol.shaped) == (True, False, True)
+    assert deduce_polarization_from_array(arr_pol) == (True, False, True)
+
+    assert deduce_polarization_from_array(field_parpol) == (True, True, False)
+    assert deduce_polarization_from_array(field_parpol.shaped) == (True, True, True)
+    assert deduce_polarization_from_array(arr_parpol) == (True, True, True)
+
 
 def test_imshow_stokes_vector():
     imshow_stokes_vector(wf_scalar, "Scalar Wavefront") # runs
@@ -53,7 +66,6 @@ def test_imshow_stokes_vector():
         else:
             raise Exception ("Hé die hoorde niet goed te gaan")
 
-test_imshow_stokes_vector()
 
 def test_imshow_jones_vector():
     # Test imshow_jones_vector_field():
@@ -92,7 +104,6 @@ def test_imshow_jones_vector():
         else:
             raise Exception ("Hé die hoorde niet goed te gaan")
     
-test_imshow_jones_vector()
 
 def test_imshow_real_imaginary():
     # Test imshow_real_imaginary_field():
@@ -123,7 +134,6 @@ def test_imshow_real_imaginary():
         else:
             raise Exception ("Hé die hoorde niet goed te gaan")    
 
-test_imshow_real_imaginary()
 
 def test_imshow_amplitude_and_phase():
     # Test imshow_amplitude_and_phase_wavefront():
@@ -159,5 +169,10 @@ def test_imshow_amplitude_and_phase():
         else:
             raise Exception ("Hé die hoorde niet goed te gaan")
 
-test_imshow_amplitude_and_phase()
 
+if __name__ == "__main__":
+    test_imshow_stokes_vector()
+    test_imshow_jones_vector()
+    test_imshow_real_imaginary()
+    test_imshow_amplitude_and_phase()
+    test_deduce_polarization_from_array()

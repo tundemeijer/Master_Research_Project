@@ -4,8 +4,6 @@ import hcipy as hc
 import matplotlib.pyplot as plt
 import numpy as np
 
-from functions import deduce_polarization_from_array
-
 
 def get_suptitle_filename(dpm):
     '''
@@ -27,6 +25,34 @@ def get_suptitle_filename(dpm):
     filename = f"period={str_period}_amplitude={str_amplitude}_focallength={dpm.lens1.focal_length:.2f}_extentpupilgrid={(dpm.pupil_grid.dims[0]*dpm.pupil_grid.delta[0]*1e6):.0f}"
         
     return suptitle, filename
+
+def deduce_polarization_from_array(arr):
+    # Partially polarized: (2, 2, N) or (2, 2, N, N)
+    shape = arr.shape
+    if (len(shape) in [3,4]) and shape[0]==2 and shape[1]==2:
+        polarized=True
+        partially_polarized=True
+        if len(shape)==4:
+            shaped=True
+        elif len(shape)==3:
+            shaped=False
+    # Fully polarized: (2, N) or (2, N, N)
+    elif (len(shape) in [2,3]) and shape[0]==2:
+        polarized=True
+        partially_polarized=False
+        if len(shape)==3:
+            shaped=True
+        elif len(shape)==2:
+            shaped=False
+    # Unpolarized: (N,) or (N, N)
+    elif len(shape) in [1,2]:
+        polarized=False
+        partially_polarized=False
+        if len(shape)==2:
+            shaped=True
+        elif len(shape)==1:
+            shaped=False
+    return polarized, partially_polarized, shaped
 
 
 
@@ -361,9 +387,14 @@ def imshow_amplitude_and_phase_ndarray(field, title="", filename="", show=True,
     '''
     Plot amplitude and phase of an electric field, given as a complex numpy array
     '''
-    if len(field.shape) != 2:
+    polarized, partially_polarized, shaped = deduce_polarization_from_array(field)
+    if polarized:
         raise NotImplementedError (
             "Deze werkt vooralsnog alleen voor niet-gepolariseerde velden"
+        )
+    if not shaped:
+        raise NotImplementedError(
+            "Input Field should be shaped"
         )
     field = np.flip(field, axis=0)
     ncols = 2

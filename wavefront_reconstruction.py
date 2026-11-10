@@ -26,13 +26,13 @@ def fourier_reconstruction_scalar(interferogram, diameter, offset, show=False):
         plt.imshow(np.log10(np.abs(F)))
         plt.title("log10(fft(interferogram))")
         plt.show()
-        # ncols = 2
-        # _fig, axes = plt.subplots(ncols=ncols, layout='compressed',figsize=(3*ncols,3))
-        # axes[0].set_title('Not centered')
-        # axes[0].imshow(np.log10(np.abs(F_sideband)))
-        # axes[1].set_title('Centered')
-        # axes[1].imshow(np.log10(np.abs(F_centered)))
-        # plt.show()
+        ncols = 2
+        _fig, axes = plt.subplots(ncols=ncols, layout='compressed',figsize=(3*ncols,3))
+        axes[0].set_title('Not centered')
+        axes[0].imshow(np.log10(np.abs(F_sideband)))
+        axes[1].set_title('Centered')
+        axes[1].imshow(np.log10(np.abs(F_centered)))
+        plt.show()
 
     field = np.fft.fftshift(np.fft.ifft2(np.fft.ifftshift(F_centered)))
     return np.rot90(field,2).flatten()
@@ -47,31 +47,31 @@ def fourier_reconstruction_polarization(interferogram, diameter, offset, show=Fa
     '''
 
     F = np.fft.fftshift(np.fft.fft2(np.fft.ifftshift(interferogram)))
-    mask_x = np.asarray(hc.evaluate_supersampled(hc.make_circular_aperture(diameter, [-offset,0]),
+    mask_x = np.asarray(hc.evaluate_supersampled(hc.make_circular_aperture(diameter, [offset,0]),
                                                grid=hc.make_uniform_grid(F.shape, F.shape[0]), 
                                                oversampling=2).shaped) # type: ignore
     F_sideband_x = F*mask_x
-    F_centered_x = np.roll(F_sideband_x,shift=(0,offset),axis=(0,1))
+    F_centered_x = np.roll(F_sideband_x,shift=(0,-offset),axis=(0,1))
 
-    mask_y = np.asarray(hc.evaluate_supersampled(hc.make_circular_aperture(diameter, [0, -offset]),
+    mask_y = np.asarray(hc.evaluate_supersampled(hc.make_circular_aperture(diameter, [0, offset]),
                                                grid=hc.make_uniform_grid(F.shape, F.shape[0]), 
                                                oversampling=2).shaped) # type: ignore
     F_sideband_y = F*mask_y
-    F_centered_y = np.roll(F_sideband_y,shift=(offset,0),axis=(0,1))
+    F_centered_y = np.roll(F_sideband_y,shift=(-offset,0),axis=(0,1))
 
     if show:
         # # Show what's happening
         plt.imshow(np.log10(np.abs(F)))
         plt.title("log10(fft(interferogram))")
         plt.show()
-        # ncols = 3
-        # fig, axes = plt.subplots(ncols=ncols, layout='compressed',figsize=(3*ncols,3))
-        # axes[0].set_title('x')
-        # axes[0].imshow(np.log10(np.abs(F_sideband_x)))
-        # axes[1].set_title('y')
-        # axes[1].imshow(np.log10(np.abs(F_sideband_y)))
-        # axes[2].imshow(np.log10(np.abs(F_centered_y)))
-        # plt.show()
+        ncols = 3
+        _fig, axes = plt.subplots(ncols=ncols, layout='compressed',figsize=(3*ncols,3))
+        axes[0].set_title('x')
+        axes[0].imshow(np.log10(np.abs(F_sideband_x)))
+        axes[1].set_title('y')
+        axes[1].imshow(np.log10(np.abs(F_sideband_y)))
+        axes[2].imshow(np.log10(np.abs(F_centered_y)))
+        plt.show()
     
     field_x = np.fft.fftshift(np.fft.ifft2(np.fft.ifftshift(F_centered_x)))
     field_y = np.fft.fftshift(np.fft.ifft2(np.fft.ifftshift(F_centered_y)))

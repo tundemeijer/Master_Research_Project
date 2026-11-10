@@ -61,34 +61,20 @@ if __name__ == '__main__':
 
 def test_letterwavefront():
     wf = letterwavefront(dpm, polarized=False, type="APh")
-    print(wf.electric_field.shape)
     imshow_amplitude_and_phase(wf)
+    imshow_real_imaginary(wf)
 
     wf = letterwavefront(dpm, polarized=True, type="APh")
-    print(wf.electric_field.shape)
     imshow_amplitude_and_phase(wf)
+    imshow_jones_vector(wf)
 
     wf = letterwavefront(dpm, polarized=False, type="RI")
-    print(wf.electric_field.shape)
+    imshow_amplitude_and_phase(wf)
     imshow_real_imaginary(wf)
 
     wf = letterwavefront(dpm, polarized=True, type="RI")
-    print(wf.electric_field.shape)
+    imshow_amplitude_and_phase(wf)
     imshow_jones_vector(wf)
-
-
-def test_deduce_polarization_from_array():
-    assert deduce_polarization_from_array(field_scalar) == (False, False, False)
-    assert deduce_polarization_from_array(field_scalar.shaped) == (False, False, True)
-    assert deduce_polarization_from_array(arr_scalar) == (False, False, True)
-
-    assert deduce_polarization_from_array(field_pol) == (True, False, False)
-    assert deduce_polarization_from_array(field_pol.shaped) == (True, False, True)
-    assert deduce_polarization_from_array(arr_pol) == (True, False, True)
-
-    assert deduce_polarization_from_array(field_parpol) == (True, True, False)
-    assert deduce_polarization_from_array(field_parpol.shaped) == (True, True, True)
-    assert deduce_polarization_from_array(arr_parpol) == (True, True, True)
 
 
 if __name__ == '__main__':
@@ -96,4 +82,3 @@ if __name__ == '__main__':
     test_complex_to_real_2()
     test_jones_to_real()
     test_letterwavefront()
-    test_deduce_polarization_from_array()
