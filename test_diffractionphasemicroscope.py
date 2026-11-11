@@ -51,6 +51,14 @@ def test_polarizationdpm():
                                         factor_period_pixelpitch=factor_period_pixelpitch,
                                         factor_spatialfilter_diameter=factor_spatialfilter_diameter)
     
+    # Try putting an unpolarized wavefront through the PolarizationDPM
+    try:
+        dpm.forward(letterwavefront(dpm, polarized=False))
+    except TypeError:
+        pass
+    else:
+        raise Exception ("Hé die hoorde niet goed te gaan")
+    
     wf_in = letterwavefront(dpm, polarized=True, type='APh')
     imshow_jones_vector(wf_in, title="wf_in")
     imshow_amplitude_and_phase(wf_in, title="wf_in")
@@ -81,6 +89,14 @@ def test_scalardpm():
                                         factor_spatialfilter_diameter=factor_spatialfilter_diameter,
                                         polarization=False)
     
+    # Try putting a polarized wavefront through the ScalarDPM
+    try:
+        dpm.forward(letterwavefront(dpm, polarized=True))
+    except TypeError:
+        pass
+    else:
+        raise Exception ("Hé die hoorde niet goed te gaan")
+
     wf_in = letterwavefront(dpm, polarized=False, type='APh')
     imshow_real_imaginary(wf_in, title="wf_in")
     imshow_amplitude_and_phase(wf_in, title="wf_in")
@@ -103,24 +119,17 @@ def test_scan_dpm():
     factor_period_pixelpitch = 5.88 # aantal pixels in fourier domein, daarmee ook 'zoom'
     grating_period = 42e-6 # aantal pixels in fourier domein, maar niet de 'zoom'
 
-    dpm = make_dpm(wavelength, grating_period, grating_amplitude, 
-                    f, extent_pupilgrid, 
-                    gamma=gamma, 
-                    factor_period_pixelpitch=factor_period_pixelpitch,
-                    factor_spatialfilter_diameter=0.6, polarization=False, 
-                    pinhole_location='side')
-    scan_dpm(dpm)
-
-    dpm = make_dpm(wavelength, grating_period, grating_amplitude, 
-                    f, extent_pupilgrid, 
-                    gamma=gamma, 
-                    factor_period_pixelpitch=factor_period_pixelpitch,
-                    factor_spatialfilter_diameter=0.6, polarization=True, 
-                    pinhole_location='side')
-    scan_dpm(dpm)
+    for polarization in [True, False]:
+        dpm = make_dpm(wavelength, grating_period, grating_amplitude, 
+                        f, extent_pupilgrid, 
+                        gamma=gamma, 
+                        factor_period_pixelpitch=factor_period_pixelpitch,
+                        factor_spatialfilter_diameter=0.6, polarization=polarization, 
+                        pinhole_location='side')
+        scan_dpm(dpm)
 
 if __name__ == "__main__":
-    test_4f_system()
-    test_polarizationdpm()
+    # test_4f_system()
+    # test_polarizationdpm()
     test_scalardpm()
-    test_scan_dpm()
+    # test_scan_dpm()

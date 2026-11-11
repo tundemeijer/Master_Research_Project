@@ -1,3 +1,5 @@
+import warnings
+
 import hcipy as hc
 import matplotlib.pyplot as plt
 import numpy as np
@@ -6,7 +8,6 @@ from matplotlib import gridspec
 from plotting_functions import (
     get_suptitle_filename,
 )
-import warnings
 
 
 class PolarizationDPM:
@@ -78,6 +79,8 @@ class PolarizationDPM:
         '''
         Propagate a wavefront forward through the DPM
         '''
+        if not wf_in.is_polarized:
+            raise TypeError ( "Input Wavefront should be polarized" )
         wf_in_L, wf_in_R = self.circsplit.forward(wf_in)
         after_grating_L = self.grating_L.forward(wf_in_L)
         after_grating_R = self.grating_R.forward(wf_in_R)
@@ -93,6 +96,8 @@ class PolarizationDPM:
         '''
         Propagate a wavefront backward through the DPM
         '''
+        if not wf_out.is_polarized:
+            raise TypeError ( "Input Wavefront should be polarized" )
         after_holes = self.lens2.backward(wf_out)
         before_holes = self.holes.backward(after_holes)
         after_grating = self.lens1.backward(before_holes)
@@ -107,7 +112,7 @@ class PolarizationDPM:
         before_grating_R = self.grating_R.backward(after_grating_R)
         before_grating = hc.Wavefront(before_grating_L.electric_field + before_grating_R.electric_field, self.wavelength)
         
-        gat = hc.Apodizer(self.aperture) # Chop off stuff that should be out of view
+        _gat = hc.Apodizer(self.aperture) # Chop off stuff that should be out of view
         
         return before_grating
 
@@ -168,6 +173,8 @@ class ScalarDPM:
         '''
         Propagate a wavefront forward through the DPM
         '''
+        if wf_in.is_polarized:
+            raise TypeError ( "Input Wavefront should be unpolarized" )
         wf_out = self.lens2.forward(self.holes.forward(self.lens1.forward(self.grating.forward(wf_in))))
         return wf_out
 
@@ -175,8 +182,10 @@ class ScalarDPM:
         '''
         Propagate a wavefront backward through the DPM
         '''
+        if wf_out.is_polarized:
+            raise TypeError ( "Input Wavefront should be unpolarized" )
         wf_in = self.grating.backward(self.lens1.backward(self.holes.backward(self.lens2.backward(wf_out))))
-        gat = hc.Apodizer(self.aperture) # Chop off stuff that should be out of view
+        _gat = hc.Apodizer(self.aperture) # Chop off stuff that should be out of view
         return wf_in
 
 
