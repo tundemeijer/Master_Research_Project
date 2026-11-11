@@ -349,7 +349,7 @@ def imshow_amplitude_and_phase_field(field, title="", filename="", show=True,
     '''
     Plot amplitude and phase of an electric field, given as an OldStyleField object
     '''
-    polarized, partially_polarized, shaped = deduce_polarization_from_array(field)
+    polarized, _partially_polarized, shaped = deduce_polarization_from_array(field)
     if polarized:
         raise NotImplementedError (
             "Deze werkt vooralsnog alleen voor niet-gepolariseerde velden"
@@ -387,7 +387,7 @@ def imshow_amplitude_and_phase_ndarray(field, title="", filename="", show=True,
     '''
     Plot amplitude and phase of an electric field, given as a complex numpy array
     '''
-    polarized, partially_polarized, shaped = deduce_polarization_from_array(field)
+    polarized, _partially_polarized, shaped = deduce_polarization_from_array(field)
     if polarized:
         raise NotImplementedError (
             "Deze werkt vooralsnog alleen voor niet-gepolariseerde velden"
@@ -445,15 +445,16 @@ def imshow_intensity_and_phase(field, title="", filename="", show=True,
                                vminI, vmaxI, vmaxp)
 
 def imshow_real_imaginary_ndarray(field, title="", filename="", show=True,
-                          vminI=None, vmaxI=None, vmaxp=None):
+                          vmin=None, vmax=None):
     '''
     Plot the real and imaginary parts of a complex numpy array
     '''
-    polarized, partially_polarized, shaped = deduce_polarization_from_array(field)
+    polarized, _partially_polarized, shaped = deduce_polarization_from_array(field)
     if polarized:
-        raise TypeError(
-            "Input Field must be unpolarized"
-        )
+        warnings.warn("Input Field must be unpolarized, calling imshow_jones_vector() instead")
+        imshow_jones_vector(field, title, filename, show,
+                          vmin, vmax)
+        return
     if not shaped:
         raise NotImplementedError(
             "Input Field should be shaped"
@@ -463,11 +464,11 @@ def imshow_real_imaginary_ndarray(field, title="", filename="", show=True,
     fig, axes = plt.subplots(ncols=ncols, layout='compressed',figsize=(4*ncols,4))
 
     axes[0].set_title('Real')
-    img = axes[0].imshow(np.real(field), cmap='inferno', vmin=vminI, vmax=vmaxI)
+    img = axes[0].imshow(np.real(field), cmap='inferno', vmin=vmin, vmax=vmax)
     fig.colorbar(img, ax=axes[0])
 
     axes[1].set_title('Imaginary')
-    img = axes[1].imshow(np.imag(field), cmap='inferno')
+    img = axes[1].imshow(np.imag(field), cmap='inferno', vmin=vmin, vmax=vmax)
     fig.colorbar(img, ax=axes[1])
 
     plt.suptitle(title)
@@ -483,16 +484,13 @@ def imshow_real_imaginary_field(field, title="", filename="", show=True,
     Plot the real and imaginary parts of an unpolarized Field or Wavefront
     '''
     if field.__class__.__name__ == "Wavefront":
-        if field.is_polarized:
-            raise TypeError(
-                "Input Field must be unpolarized"
-            )
         field = field.electric_field
-    polarized, partially_polarized, shaped = deduce_polarization_from_array(field)
+    polarized, _partially_polarized, shaped = deduce_polarization_from_array(field)
     if polarized:
-        raise TypeError(
-            "Input Field must be unpolarized"
-        )
+        warnings.warn("Input Field must be unpolarized, calling imshow_jones_vector() instead")
+        imshow_jones_vector(field, title, filename, show,
+                          vmin, vmax)
+        return
     if shaped:
         raise NotImplementedError(
             "Input Field should not be shaped"
@@ -505,7 +503,7 @@ def imshow_real_imaginary_field(field, title="", filename="", show=True,
     fig.colorbar(img, ax=axes[0])
 
     axes[1].set_title('Imaginary')
-    img = hc.imshow_field(np.imag(field), cmap='inferno', ax=axes[1])
+    img = hc.imshow_field(np.imag(field), cmap='inferno', vmin=vmin, vmax=vmax, ax=axes[1])
     fig.colorbar(img, ax=axes[1])
 
     plt.suptitle(title)

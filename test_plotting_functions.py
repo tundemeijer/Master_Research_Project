@@ -2,7 +2,7 @@
 import hcipy as hc
 import numpy as np
 
-from diffractionphasemicroscope import make_scalar_dpm
+from diffractionphasemicroscope import make_dpm
 from functions import img_to_arr, letterwavefront
 from plotting_functions import *
 
@@ -14,11 +14,11 @@ extent_pupilgrid = 3000e-6
 factor_period_pixelpitch = 5.88 # aantal pixels in fourier domein, daarmee ook 'zoom'
 grating_period = 100e-6 # aantal pixels in fourier domein, maar niet de 'zoom'
 
-dpm = make_scalar_dpm(wavelength, grating_period, grating_amplitude, 
+dpm = make_dpm(wavelength, grating_period, grating_amplitude, 
                 f, extent_pupilgrid, 
                 gamma=gamma, 
                 factor_period_pixelpitch=factor_period_pixelpitch,
-                factor_spatialfilter_diameter=0.6)
+                factor_spatialfilter_diameter=0.6, polarization=False)
 
 # Volledig gepolariseerd wavefront
 wf_pol = letterwavefront(dpm, polarized=True)
@@ -31,11 +31,11 @@ field_scalar = wf_scalar.electric_field
 arr_scalar = np.asarray(field_scalar.shaped)
 
 # Partially polarized wavefront
-path = "letters/letters_groot/"
-Rx = img_to_arr(path+'Rx.png', dpm.pupil_grid.dims)
-Ry = img_to_arr(path+'Ry.png', dpm.pupil_grid.dims)
-Ix = img_to_arr(path+'Ix.png', dpm.pupil_grid.dims)
-Iy = img_to_arr(path+'Iy.png', dpm.pupil_grid.dims)
+path = "letters/"
+Rx = img_to_arr(path+'Rx-groot.png', dpm.pupil_grid.dims)
+Ry = img_to_arr(path+'Ry-groot.png', dpm.pupil_grid.dims)
+Ix = img_to_arr(path+'Ix-groot.png', dpm.pupil_grid.dims)
+Iy = img_to_arr(path+'Iy-groot.png', dpm.pupil_grid.dims)
 wf_parpol = hc.Wavefront(hc.Field(dpm.aperture, dpm.pupil_grid), dpm.wavelength, input_stokes_vector=[Rx, Ix, Ry, Iy])
 field_parpol = wf_parpol.electric_field
 arr_parpol = np.asarray(field_parpol.shaped)
@@ -78,7 +78,7 @@ def test_imshow_jones_vector():
         else:
             raise Exception ("Hé die hoorde niet goed te gaan")
 
-    imshow_jones_vector(field_pol) # runs
+    imshow_jones_vector(field_pol, "Fully polarized Field") # runs
     for item in [field_scalar, field_scalar.shaped, field_parpol, field_parpol.shaped]:
         try:
             imshow_jones_vector(item) # TypeError: Input Field must be fully polarized
@@ -95,7 +95,7 @@ def test_imshow_jones_vector():
         raise Exception ("Ik dacht dat een shaped veld niet zou moeten werken")
 
     # Test imshow_jones_vector_ndarray():
-    imshow_jones_vector(arr_pol) # runs
+    imshow_jones_vector(arr_pol, "Fully polarized ndarray") # runs
     for item in [arr_scalar, arr_parpol]:
         try:
             imshow_jones_vector(item) # TypeError: Input Field must be fully polarized
@@ -107,16 +107,20 @@ def test_imshow_jones_vector():
 
 def test_imshow_real_imaginary():
     # Test imshow_real_imaginary_field():
-    imshow_real_imaginary(wf_scalar) # runs
-    imshow_real_imaginary(field_scalar) # runs
-    for item in [wf_pol, wf_parpol, field_pol, field_pol.shaped, field_parpol, field_parpol.shaped]:
+    imshow_real_imaginary(wf_scalar, "Scalar Wavefront") # runs
+    imshow_real_imaginary(field_scalar, "Scalar Field") # runs
+    
+    imshow_real_imaginary(wf_pol, "Fully polarized Wavefront") # calls imshow_jones_vector()
+    imshow_real_imaginary(field_pol, "Fully polarized Field") # calls imshow_jones_vector()
+
+    for item in [wf_parpol, field_parpol, field_parpol.shaped]:
         try:
             imshow_real_imaginary(item) # TypeError: Input Field must be unpolarized
         except TypeError:
             pass
         else:
             raise Exception ("Hé die hoorde niet goed te gaan")   
-    for item in [field_scalar.shaped]:
+    for item in [field_scalar.shaped, field_pol.shaped]:
         try:
             imshow_real_imaginary(item) # TypeError: Input Field should not be shaped
         except NotImplementedError:
@@ -125,8 +129,9 @@ def test_imshow_real_imaginary():
             raise Exception ("Ik dacht dat een shaped veld niet zou moeten werken")
 
     # Test imshow_real_imaginary_ndarray():
-    imshow_real_imaginary(arr_scalar) # runs
-    for item in [arr_pol, arr_parpol]:
+    imshow_real_imaginary(arr_scalar, "Scalar ndarray") # runs
+    imshow_real_imaginary(arr_pol, "Fully polarized ndarray") # calls imshow_jones_vector()
+    for item in [arr_parpol]:
         try:
             imshow_real_imaginary(item) # TypeError: Input Field must be unpolarized
         except TypeError:
@@ -137,12 +142,12 @@ def test_imshow_real_imaginary():
 
 def test_imshow_amplitude_and_phase():
     # Test imshow_amplitude_and_phase_wavefront():
-    imshow_amplitude_and_phase(wf_scalar) # runs
-    imshow_amplitude_and_phase(wf_pol) # runs
-    imshow_amplitude_and_phase(wf_parpol) # runs maar geen idee of het klopt
+    imshow_amplitude_and_phase(wf_scalar, "Scalar Wavefront") # runs
+    imshow_amplitude_and_phase(wf_pol, "Fully polarized Wavefront") # runs
+    imshow_amplitude_and_phase(wf_parpol, "Partially polarized Wavefront") # runs maar geen idee of het klopt
 
     # Test imshow_amplitude_and_phase_field()
-    imshow_amplitude_and_phase(field_scalar) # runs
+    imshow_amplitude_and_phase(field_scalar, "Scalar Field") # runs
     for item in [field_pol, field_pol.shaped, field_parpol, field_parpol.shaped]:
         try:
             imshow_amplitude_and_phase(item) # NotImplementedError: Deze werkt vooralsnog alleen voor niet-gepolariseerde velden
@@ -160,7 +165,7 @@ def test_imshow_amplitude_and_phase():
             raise Exception ("Ik dacht dat een shaped veld niet zou moeten werken")
 
     # Test imshow_amplitude_and_phase_ndarray()
-    imshow_amplitude_and_phase(arr_scalar) # runs
+    imshow_amplitude_and_phase(arr_scalar, "Scalar ndarray") # runs
     for item in [arr_pol, arr_parpol]:
         try:
             imshow_amplitude_and_phase(item) # NotImplementedError: Deze werkt vooralsnog alleen voor niet-gepolariseerde velden
