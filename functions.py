@@ -159,14 +159,24 @@ def letterwavefront(dpm, polarized=True, type="RI", size="klein"):
                 field = np.array([x, y])
             else:
                 field = (Ax * np.exp(1j * Phx)).flatten()
-    else:
-        R = img_to_arr('letters/R.png', dpm.pupil_grid.dims)
-        I = img_to_arr('letters/I.png', dpm.pupil_grid.dims)
-        A = img_to_arr('letters/A.png', dpm.pupil_grid.dims)
-        f = img_to_arr('letters/f.png', dpm.pupil_grid.dims)
-        field_APh = (A * np.exp(1j * f)).flatten()
-        field_RI = ( R + 1j*I ).flatten()
-        field = np.concatenate((field_APh[:len(field_APh)//2], field_RI[len(field_RI)//2:]))
+    else: # unpolarized
+        if size == 'klein':
+            R = img_to_arr('letters/R-klein.png', dpm.pupil_grid.dims)
+            I = img_to_arr('letters/I-klein.png', dpm.pupil_grid.dims)
+            A = img_to_arr('letters/A-klein.png', dpm.pupil_grid.dims)
+            f = img_to_arr('letters/f-klein.png', dpm.pupil_grid.dims)
+            field_APh = (A * np.exp(1j * f)).flatten()
+            field_RI = ( R + 1j*I ).flatten()
+            field = np.concatenate((field_APh[:len(field_APh)//2], field_RI[len(field_RI)//2:]))
+        elif size == 'groot':
+            if type == 'RI':
+                R = img_to_arr('letters/R-groot.png', dpm.pupil_grid.dims)
+                I = img_to_arr('letters/I-groot.png', dpm.pupil_grid.dims)
+                field = ( R + 1j*I ).flatten()
+            elif type == 'APh':
+                A = img_to_arr('letters/A-groot.png', dpm.pupil_grid.dims)
+                f = img_to_arr('letters/f-groot.png', dpm.pupil_grid.dims)
+                field = (A * np.exp(1j * f)).flatten()
 
     wf = hc.Wavefront(hc.Field(field, dpm.pupil_grid), dpm.wavelength)
     return wf
