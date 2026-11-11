@@ -61,7 +61,7 @@ def wrap_phase(arr):
     mask2 = arr<-np.pi
     arr += mask2*2*np.pi
     return arr
-    
+
 def referencewavefront(dpm, polarized=False, shape="circle"):
     # Make a flat wavefront
     if shape=="circle":
@@ -129,34 +129,45 @@ def img_to_arr(filename, dims):
     img = Image.open(filename)
     img = img.resize(dims, resample=Image.NEAREST)
     arr = np.flip(np.mean(np.asarray(img.split()), axis=0), axis=0)
-    return arr.flatten()
+    return arr.flatten()/255
 
 def letterwavefront(dpm, polarized=True, type="RI", size="klein"):
     '''
     RI = real and imaginary
     APh = amplitude and phase
     '''
-    if type == "RI":
-        Rx = img_to_arr(f'letters/Rx-{size}.png', dpm.pupil_grid.dims)
-        Ix = img_to_arr(f'letters/Ix-{size}.png', dpm.pupil_grid.dims)
-        if polarized:
-            Ry = img_to_arr(f'letters/Ry-{size}.png', dpm.pupil_grid.dims)
-            Iy = img_to_arr(f'letters/Iy-{size}.png', dpm.pupil_grid.dims)
-            x = (Rx+1j*Ix).flatten()
-            y = (Ry+1j*Iy).flatten()
-            field = np.array([x, y])
-        else:
-            field = Rx+1j*Ix
-    elif type == "APh":
-        Ax = img_to_arr(f'letters/Ax-{size}.png', dpm.pupil_grid.dims)
-        Phx = img_to_arr(f'letters/fx-{size}.png', dpm.pupil_grid.dims)
-        if polarized:
-            Ay = img_to_arr(f'letters/Ay-{size}.png', dpm.pupil_grid.dims)
-            Phy = img_to_arr(f'letters/fy-{size}.png', dpm.pupil_grid.dims)
-            x = (Ax * np.exp(1j * Phx)).flatten()
-            y = (Ay * np.exp(1j * Phy)).flatten()
-            field = np.array([x, y])
-        else:
-            field = (Ax * np.exp(1j * Phx)).flatten()
+    if polarized:
+        if type == "RI":
+            Rx = img_to_arr(f'letters/Rx-{size}.png', dpm.pupil_grid.dims)
+            Ix = img_to_arr(f'letters/Ix-{size}.png', dpm.pupil_grid.dims)
+            if polarized:
+                Ry = img_to_arr(f'letters/Ry-{size}.png', dpm.pupil_grid.dims)
+                Iy = img_to_arr(f'letters/Iy-{size}.png', dpm.pupil_grid.dims)
+                x = (Rx+1j*Ix).flatten()
+                y = (Ry+1j*Iy).flatten()
+                field = np.array([x, y])
+            else:
+                field = Rx+1j*Ix
+        elif type == "APh":
+            Ax = img_to_arr(f'letters/Ax-{size}.png', dpm.pupil_grid.dims)
+            Phx = img_to_arr(f'letters/fx-{size}.png', dpm.pupil_grid.dims)
+            if polarized:
+                Ay = img_to_arr(f'letters/Ay-{size}.png', dpm.pupil_grid.dims)
+                Phy = img_to_arr(f'letters/fy-{size}.png', dpm.pupil_grid.dims)
+                x = (Ax * np.exp(1j * Phx)).flatten()
+                y = (Ay * np.exp(1j * Phy)).flatten()
+                field = np.array([x, y])
+            else:
+                field = (Ax * np.exp(1j * Phx)).flatten()
+    else:
+        R = img_to_arr('letters/R.png', dpm.pupil_grid.dims)
+        I = img_to_arr('letters/I.png', dpm.pupil_grid.dims)
+        A = img_to_arr('letters/A.png', dpm.pupil_grid.dims)
+        f = img_to_arr('letters/f.png', dpm.pupil_grid.dims)
+        field_APh = (A * np.exp(1j * f)).flatten()
+        field_RI = ( R + 1j*I ).flatten()
+        field = np.concatenate((field_APh[:len(field_APh)//2], field_RI[len(field_RI)//2:]))
+
+
     wf = hc.Wavefront(hc.Field(field, dpm.pupil_grid), dpm.wavelength)
     return wf
