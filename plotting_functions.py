@@ -146,7 +146,7 @@ def imshow_stokes_vector(wavefront, title="", filename="", show=True):
     plt.show()
 
 
-def imshow_jones_vector_ndarray(field, title="", filename="", show=True,
+def _imshow_jones_vector_ndarray(field, title="", filename="", show=True,
                         vmin=None, vmax=None):
     '''
     field : must be fully polarized
@@ -196,7 +196,7 @@ def imshow_jones_vector_ndarray(field, title="", filename="", show=True,
         plt.show()
     plt.close()
 
-def imshow_jones_vector_field(field, title="", filename="", show=True,
+def _imshow_jones_vector_field(field, title="", filename="", show=True,
                         vmin=None, vmax=None):
     '''
     field : must be fully polarized
@@ -259,9 +259,9 @@ def imshow_jones_vector(field, title="", filename="", show=True,
     Plot the Jones vector of a fully polarized Wavefront or Field
     '''
     if field.__class__.__name__ in ["OldStyleField", "Wavefront"]:
-        return imshow_jones_vector_field(field, title, filename, show, vmin, vmax)
+        return _imshow_jones_vector_field(field, title, filename, show, vmin, vmax)
     elif field.__class__.__name__ == "ndarray" and (field.dtype == "complex128"):
-        return imshow_jones_vector_ndarray(field, title, filename, show, vmin, vmax)
+        return _imshow_jones_vector_ndarray(field, title, filename, show, vmin, vmax)
 
     else:
         raise NotImplementedError(
@@ -269,7 +269,7 @@ def imshow_jones_vector(field, title="", filename="", show=True,
         )
 
 
-def imshow_amplitude_and_phase_wavefront(wf, title="", filename="", show=True, 
+def _imshow_amplitude_and_phase_wavefront(wf, title="", filename="", show=True, 
                                          vminI=None, vmaxI=None, vmaxp=None):
     '''
     Plot amplitude and phase of a Wavefront
@@ -344,7 +344,7 @@ def imshow_amplitude_and_phase_wavefront(wf, title="", filename="", show=True,
         plt.show()
     plt.close()
 
-def imshow_amplitude_and_phase_field(field, title="", filename="", show=True, 
+def _imshow_amplitude_and_phase_field(field, title="", filename="", show=True, 
                                               vminI=None, vmaxI=None, vmaxp=None):
     '''
     Plot amplitude and phase of an electric field, given as an OldStyleField object
@@ -382,7 +382,7 @@ def imshow_amplitude_and_phase_field(field, title="", filename="", show=True,
         plt.show()
     plt.close()
 
-def imshow_amplitude_and_phase_ndarray(field, title="", filename="", show=True, 
+def _imshow_amplitude_and_phase_ndarray(field, title="", filename="", show=True, 
                                                   vminI=None, vmaxI=None, vmaxp=None):
     '''
     Plot amplitude and phase of an electric field, given as a complex numpy array
@@ -427,24 +427,24 @@ def imshow_amplitude_and_phase(field, title="", filename="", show=True,
     Plot amplitude and phase of a Wavefront or Field
     '''
     if field.__class__.__name__ == "Wavefront":
-        return imshow_amplitude_and_phase_wavefront(field, title, filename, show, vminI, vmaxI, vmaxp)
+        return _imshow_amplitude_and_phase_wavefront(field, title, filename, show, vminI, vmaxI, vmaxp)
     elif field.__class__.__name__ == "OldStyleField":
-        return imshow_amplitude_and_phase_field(field, title, filename, show, vminI, vmaxI, vmaxp)
+        return _imshow_amplitude_and_phase_field(field, title, filename, show, vminI, vmaxI, vmaxp)
     elif field.__class__.__name__ == "ndarray" and (field.dtype == "complex128" or field.dtype == "float64"):
-        return imshow_amplitude_and_phase_ndarray(field, title, filename, show, vminI, vmaxI, vmaxp)
+        return _imshow_amplitude_and_phase_ndarray(field, title, filename, show, vminI, vmaxI, vmaxp)
 
     else:
         raise NotImplementedError(
             "This function does not currently support that type of input"
         )
 
-def imshow_intensity_and_phase(field, title="", filename="", show=True, 
+def _imshow_intensity_and_phase(field, title="", filename="", show=True, 
                                vminI=None, vmaxI=None, vmaxp=None):
     warnings.warn("Please call imshow_amplitude_and_phase() instead")
     return imshow_amplitude_and_phase(field, title, filename, show, 
                                vminI, vmaxI, vmaxp)
 
-def imshow_real_imaginary_ndarray(field, title="", filename="", show=True,
+def _imshow_real_imaginary_ndarray(field, title="", filename="", show=True,
                           vmin=None, vmax=None):
     '''
     Plot the real and imaginary parts of a complex numpy array
@@ -478,7 +478,7 @@ def imshow_real_imaginary_ndarray(field, title="", filename="", show=True,
         plt.show()
     plt.close()
 
-def imshow_real_imaginary_field(field, title="", filename="", show=True,
+def _imshow_real_imaginary_field(field, title="", filename="", show=True,
                           vmin=None, vmax=None):
     '''
     Plot the real and imaginary parts of an unpolarized Field or Wavefront
@@ -519,9 +519,9 @@ def imshow_real_imaginary(field, title="", filename="", show=True,
     Plot the real and imaginary components of an unpolarized Wavefront or Field
     '''
     if field.__class__.__name__ in ["Wavefront", "OldStyleField"]:
-        return imshow_real_imaginary_field(field, title, filename, show, vmin, vmax)
+        return _imshow_real_imaginary_field(field, title, filename, show, vmin, vmax)
     elif field.__class__.__name__ == "ndarray" and (field.dtype == "complex128"):
-        return imshow_real_imaginary_ndarray(field, title, filename, show, vmin, vmax)
+        return _imshow_real_imaginary_ndarray(field, title, filename, show, vmin, vmax)
 
     else:
         raise NotImplementedError(
