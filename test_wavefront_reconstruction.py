@@ -30,52 +30,63 @@ def test_fourier_reconstruction():
     factor_spatialfilter_diameter=.6
     grating_period = 40e-6
     
-    dpm = make_dpm(wavelength, grating_period, grating_amplitude, 
-                                        f, extent_pupilgrid, 
-                                        gamma=gamma, 
-                                        factor_period_pixelpitch=factor_period_pixelpitch,
-                                        factor_spatialfilter_diameter=factor_spatialfilter_diameter,
-                                        polarization=False)
+    for polarized in [False, True]:
+        dpm = make_dpm(wavelength, grating_period, grating_amplitude, 
+                                            f, extent_pupilgrid, 
+                                            gamma=gamma, 
+                                            factor_period_pixelpitch=factor_period_pixelpitch,
+                                            factor_spatialfilter_diameter=factor_spatialfilter_diameter,
+                                            polarization=polarized)
 
-    wf_in = letterwavefront(dpm, polarized=False)
+        wf_in = letterwavefront(dpm, polarized=polarized)
 
-    wf_out_reference = dpm.forward(referencewavefront(dpm, shape='rectangle'))
-    wf_out = dpm.forward(wf_in)
-    wf_out_netjes = wf_out.intensity #- wf_out_reference.intensity
-    offset = (dpm.pupil_grid.delta*dpm.pupil_grid.dims)[0] / dpm.grating.period
-    werkt = fourier_reconstruction(np.asarray(wf_out_netjes.shaped), 
-                                        offset*factor_spatialfilter_diameter, offset, 
-                                        polarization=False, show=True)
+        wf_out_reference = dpm.forward(referencewavefront(dpm, polarized=polarized, shape='rectangle'))
+        wf_out = dpm.forward(wf_in)
+        wf_out_netjes = wf_out.intensity #- wf_out_reference.intensity
+        offset = (dpm.pupil_grid.delta*dpm.pupil_grid.dims)[0] / dpm.grating.period
+        werkt = fourier_reconstruction(np.asarray(wf_out_netjes.shaped), 
+                                            offset*factor_spatialfilter_diameter, offset, 
+                                            polarization=polarized, show=True)
+        
+        werkt = hc.Wavefront(hc.Field(werkt, dpm.pupil_grid), dpm.wavelength)
+        # imshow_real_imaginary(wf_in, title="wf_in")
+        imshow_real_imaginary(werkt, title=f"Reconstructed wavefront using Fourier transform\ngrating_period={grating_period:.6f}")
+        # imshow_amplitude_and_phase(wf_in, title="wf_in")
+        imshow_amplitude_and_phase(werkt, title=f"Reconstructed wavefront using Fourier transform\ngrating_period={grating_period:.6f}")
     
-    werkt = hc.Wavefront(hc.Field(werkt, dpm.pupil_grid), dpm.wavelength)
-    # imshow_real_imaginary(wf_in, title="wf_in")
-    imshow_real_imaginary(werkt, title=f"Reconstructed wavefront using Fourier transform\ngrating_period={grating_period:.6f}")
-    # imshow_amplitude_and_phase(wf_in, title="wf_in")
-    imshow_amplitude_and_phase(werkt, title=f"Reconstructed wavefront using Fourier transform\ngrating_period={grating_period:.6f}")
-    
 
-    dpm = make_dpm(wavelength, grating_period, grating_amplitude, 
-                                        f, extent_pupilgrid, 
-                                        gamma=gamma, 
-                                        factor_period_pixelpitch=factor_period_pixelpitch,
-                                        factor_spatialfilter_diameter=factor_spatialfilter_diameter,
-                                        polarization=True)
+def test_fourier_reconstruction_with_phase_correction():
+    gamma = 4
+    wavelength = 1e-6
+    grating_amplitude = 1 # hoogte pieken en dalen in interferogram
+    f = .05
+    extent_pupilgrid = 3000e-6
+    factor_period_pixelpitch = 5.88 # aantal pixels in fourier domein, daarmee ook 'zoom'
+    factor_spatialfilter_diameter=.6
+    grating_period = 41e-6
+    for polarized in [False]:
+        dpm = make_dpm(wavelength, grating_period, grating_amplitude, 
+                                            f, extent_pupilgrid, 
+                                            gamma=gamma, 
+                                            factor_period_pixelpitch=factor_period_pixelpitch,
+                                            factor_spatialfilter_diameter=factor_spatialfilter_diameter,
+                                            polarization=polarized, pinhole_location='side')
 
-    wf_in = letterwavefront(dpm, polarized=True)
+        wf_in = letterwavefront(dpm, polarized=polarized)
+        wf_ref_in = referencewavefront(dpm, polarized=polarized, shape='rectangle')
+        wf_ref_out = dpm.forward(wf_ref_in)
+        wf_out = dpm.forward(wf_in)
+        wf_out_netjes = wf_out.intensity #- wf_ref_out.intensity
 
-    # wf_out_reference = dpm.forward(referencewavefront(dpm, shape='rectangle'))
-    wf_out = dpm.forward(wf_in)
-    wf_out_netjes = wf_out.intensity #- wf_out_reference.intensity
-    offset = (dpm.pupil_grid.delta*dpm.pupil_grid.dims)[0] / dpm.grating.period
-    werkt = fourier_reconstruction(np.asarray(wf_out_netjes.shaped), 
-                                        offset*factor_spatialfilter_diameter, offset, 
-                                        polarization=True, show=True)
-    
-    werkt = hc.Wavefront(hc.Field(werkt, dpm.pupil_grid), dpm.wavelength)
-    # imshow_real_imaginary(wf_in, title="wf_in")
-    imshow_jones_vector(werkt, title=f"Reconstructed wavefront using Fourier transform\ngrating_period={grating_period:.6f}")
-    # imshow_amplitude_and_phase(wf_in, title="wf_in")
-    imshow_amplitude_and_phase(werkt, title=f"Reconstructed wavefront using Fourier transform\ngrating_period={grating_period:.6f}")
+        offset = (dpm.pupil_grid.delta*dpm.pupil_grid.dims)[0] / dpm.grating.period
+        phaseshift = 0
+        field = fourier_reconstruction_with_phase_correction(wf_out_netjes.shaped, wf_ref_out.intensity.shaped, offset*factor_spatialfilter_diameter, offset, polarized)
+        wf_reconstructed_phaseshift = hc.Wavefront(hc.Field(field, dpm.pupil_grid), dpm.wavelength)
+
+        imshow_amplitude_and_phase(wf_in, title="wf_in", vmaxp=np.pi)
+        imshow_real_imaginary(wf_in, title="wf_in")
+        imshow_amplitude_and_phase(wf_reconstructed_phaseshift, vmaxp=np.pi, title=f"Reconstructed wavefront with phase shifted by {phaseshift}")# with phase shifted by {phaseshift}")#, filename=f"images/{today()}_fourier_reconstruction_polarization_corrected.png")
+        imshow_real_imaginary(wf_reconstructed_phaseshift, title=f"Reconstructed wavefront with phase shifted by {phaseshift}")
 
 
 def test_nonlinear_reconstruction_scalar_zelfgemaakt():
@@ -87,19 +98,20 @@ def test_nonlinear_reconstruction_scalar_zelfgemaakt():
     factor_period_pixelpitch = 5.88 # aantal pixels in fourier domein, daarmee ook 'zoom'
     grating_period = 100e-6 # aantal pixels in fourier domein, maar niet de 'zoom'
 
+    polarized = False
     dpm = make_dpm(wavelength, grating_period, grating_amplitude, 
                     f, extent_pupilgrid, 
                     gamma=gamma, 
                     factor_period_pixelpitch=factor_period_pixelpitch,
                     factor_spatialfilter_diameter=0.6,
-                    polarization=False)
+                    polarization=polarized)
 
-    wf_in = letterwavefront(dpm, polarized=False)
+    wf_in = letterwavefront(dpm, polarized=polarized)
     imshow_real_imaginary(wf_in, title="wf_in")
     #imshow_amplitude_and_phase(wf_in)
     wf_out = dpm.forward(wf_in)
 
-    first_guess = referencewavefront(dpm).electric_field
+    first_guess = referencewavefront(dpm, polarized, shape='rectangle').electric_field
     n_iter = 10
     result_conj_field, errors_conj_field = nonlinear_reconstruction_scalar_zelfgemaakt(first_guess, wf_out.intensity, dpm, n_iter, method='conjugate', mode='wholefield')
     imshow_real_imaginary(result_conj_field, title='conjugate gradient, whole field')
@@ -163,19 +175,20 @@ def test_nonlinear_reconstruction_polarization_zelfgemaakt():
     factor_period_pixelpitch = 5.88 # aantal pixels in fourier domein, daarmee ook 'zoom'
     grating_period = 100e-6 # aantal pixels in fourier domein, maar niet de 'zoom'
     factor_spatialfilter_diameter=0.6
+    polarization = True
     dpm = make_dpm(wavelength, grating_period, grating_amplitude, 
                     f, extent_pupilgrid, 
                     gamma=gamma, 
                     factor_period_pixelpitch=factor_period_pixelpitch,
                     factor_spatialfilter_diameter=factor_spatialfilter_diameter,
-                    polarization=False)
+                    polarization=polarization)
 
-    wf_in = letterwavefront(dpm, polarized=True)
+    wf_in = letterwavefront(dpm, polarized=polarization)
     imshow_jones_vector(wf_in, title="wf_in")
     #imshow_amplitude_and_phase(wf_in)
     wf_out = dpm.forward(wf_in)
 
-    first_guess = referencewavefront(dpm, polarized=True).electric_field
+    first_guess = referencewavefront(dpm, polarized=polarization, shape='rectangle').electric_field
     n_iter = 10
     result_conj_field, errors_conj_field = nonlinear_reconstruction_polarization_zelfgemaakt(first_guess, wf_out.intensity, dpm, n_iter, method='conjugate', mode='wholefield')
     imshow_jones_vector(result_conj_field, title='conjugate gradient, whole field')
@@ -230,61 +243,9 @@ def test_nonlinear_reconstruction_polarization():
 
 
 if __name__ == "__main__":
-    test_fourier_reconstruction()
+    # test_fourier_reconstruction()
+    # test_fourier_reconstruction_with_phase_correction()
     # test_nonlinear_reconstruction_scalar_zelfgemaakt()
     # test_nonlinear_reconstruction_scalar()
-    # test_nonlinear_reconstruction_polarization_zelfgemaakt()
+    test_nonlinear_reconstruction_polarization_zelfgemaakt()
     # test_nonlinear_reconstruction_polarization()
-
-
-
-# def test_nonlinear_reconstruction(dpm, name_variable):
-#     wf_in = testwavefront(dpm)
-#     wf_out = dpm.forward(testwavefront(dpm))
-#     guess = hc.Field(dpm.aperture, dpm.pupil_grid) # first guess
-#     scan_dpm(dpm, show=False)
-#     suptitle, filename = get_suptitle_filename(dpm)
-#     result = wavefront_reconstruction_scalar(guess, wf_out.intensity, dpm, n_iter=10, show=False)
-#     imshow_amplitude_and_phase(result - wf_in.electric_field, title=f"Remaining difference betweeen input wavefront and reconstructed wavefront\n{suptitle}",
-#                                filename="images/nonlinear_difference_"+name_variable+"_"+filename+".png", vminI=0, vmaxI=1, show=False)
-
-# for grating_period_temp in np.arange(25e-6, 30.1e-6, 1e-6):
-#     print("grating_period =", grating_period_temp)
-#     dpm = DiffractionPhaseMicroscope(wavelength, grating_period_temp, grating_amplitude, 
-#                                      f, extent_pupilgrid, 
-#                                      gamma=gamma, factor_period_pixelpitch=factor_period_pixelpitch)
-#     test_nonlinear_reconstruction(dpm)
-# for f_temp in np.arange(0.02, 0.091, 0.01):
-#     print("f =", f_temp)
-#     dpm = DiffractionPhaseMicroscope(wavelength, grating_period, grating_amplitude, 
-#                                      f_temp, extent_pupilgrid, 
-#                                      gamma=gamma, factor_period_pixelpitch=factor_period_pixelpitch)
-#     test_nonlinear_reconstruction(dpm)
-# for extent_pupilgrid_temp in np.arange(1500e-6, 4000e-6, 500e-6):
-#     print("extent_pupilgrid =", extent_pupilgrid_temp)
-#     dpm = DiffractionPhaseMicroscope(wavelength, grating_period, grating_amplitude, 
-#                                      f, extent_pupilgrid_temp, 
-#                                      gamma=gamma, factor_period_pixelpitch=factor_period_pixelpitch)
-#     test_nonlinear_reconstruction(dpm)
-
-# for gamma_temp in [1,2,3,4,5,6]:
-#     print("gamma =", gamma_temp)
-#     dpm = DiffractionPhaseMicroscope(wavelength, grating_period, grating_amplitude, 
-#                                      f, extent_pupilgrid, 
-#                                      gamma=gamma_temp, factor_period_pixelpitch=factor_period_pixelpitch)
-#     test_nonlinear_reconstruction(dpm)
-# for factor_period_pixelpitch_temp in np.arange(4.13, 6.13, 0.1):
-#     print("factor_period_pixelpitch =", factor_period_pixelpitch_temp)
-#     dpm = DiffractionPhaseMicroscope(wavelength, grating_period, grating_amplitude, 
-#                                      f, extent_pupilgrid, 
-#                                      gamma=gamma, factor_period_pixelpitch=factor_period_pixelpitch_temp)
-#     test_nonlinear_reconstruction(dpm)
-# for factor_spatialfilter_diameter_temp in [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0]:
-#     variable = "factor_spatialfilter_diameter"
-#     print(variable, "=", factor_spatialfilter_diameter_temp)
-#     dpm = DiffractionPhaseMicroscope(wavelength, grating_period, grating_amplitude, 
-#                                      f, extent_pupilgrid, 
-#                                      factor_spatialfilter_diameter=factor_spatialfilter_diameter_temp,
-#                                      gamma=gamma, factor_period_pixelpitch=factor_period_pixelpitch)
-#     test_nonlinear_reconstruction(dpm, variable)
-

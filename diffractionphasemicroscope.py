@@ -241,7 +241,7 @@ def make_dpm(wavelength, grating_period, grating_amplitude,
                             hole_spacing, wavelength)
     return dpm
     
-def make_scalar_dpm(wavelength, grating_period, grating_amplitude, 
+def _make_scalar_dpm(wavelength, grating_period, grating_amplitude, 
             focal_length, extent_pupilgrid: float,
             factor_spatialfilter_diameter=0.6,
             gamma=4, factor_period_pixelpitch=5.88,
@@ -255,7 +255,7 @@ def make_scalar_dpm(wavelength, grating_period, grating_amplitude,
             pinhole_location=pinhole_location
             )
 
-def make_polarization_dpm(wavelength, grating_period, grating_amplitude, 
+def _make_polarization_dpm(wavelength, grating_period, grating_amplitude, 
             focal_length, extent_pupilgrid: float,
             factor_spatialfilter_diameter=0.6,
             gamma=4, factor_period_pixelpitch=5.88,

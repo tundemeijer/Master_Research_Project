@@ -4,7 +4,13 @@ import numpy as np
 from scipy.optimize import minimize
 from tqdm import tqdm
 
-from functions import complex_to_real, jones_to_real, real_to_complex, real_to_jones
+from functions import (
+    complex_to_real,
+    jones_to_real,
+    real_to_complex,
+    real_to_jones,
+    wrap_phase,
+)
 
 
 def fourier_reconstruction(interferogram, diameter, offset, polarization=False, show=False):
@@ -52,7 +58,18 @@ def fourier_reconstruction(interferogram, diameter, offset, polarization=False, 
         return np.array([field_x, field_y])
     return field_y
 
-def fourier_reconstruction_scalar(interferogram, diameter, offset, show=False):
+def fourier_reconstruction_with_phase_correction(interferogram, reference, diameter, offset, polarized, phaseshift=0, show=False):
+    reconstructed = fourier_reconstruction(np.asarray(interferogram), 
+                                        diameter, offset, 
+                                        polarization=polarized, show=False)
+    ref_reconstructed = fourier_reconstruction(np.asarray(reference), 
+                                        diameter, offset, 
+                                        polarization=polarized, show=False)
+    phasediff = wrap_phase(np.angle(reconstructed) - np.angle(ref_reconstructed))
+    return np.abs(reconstructed) * np.exp(1j*(phasediff+phaseshift))
+
+
+def _fourier_reconstruction_scalar(interferogram, diameter, offset, show=False):
     '''
     In:
         interferogram  --  Field or numpy array
@@ -83,7 +100,7 @@ def fourier_reconstruction_scalar(interferogram, diameter, offset, show=False):
     field = np.fft.fftshift(np.fft.ifft2(np.fft.ifftshift(F_centered)))
     return np.rot90(field,2).flatten()
 
-def fourier_reconstruction_polarization(interferogram, diameter, offset, show=False):
+def _fourier_reconstruction_polarization(interferogram, diameter, offset, show=False):
     '''
     Nog niet correct, vermengt de x- en y-componenten van het inkomende veld
     In:
@@ -236,7 +253,6 @@ def nonlinear_reconstruction_polarization_zelfgemaakt(initial_guess, measurement
         initial_guess : Field
         measurement : intensity
         dpm : PolarizationDPM
-        method: Newton-CG seems the best, CG also works, L-BFGS-B is faster but less accurate
     Out: 
         guess: Field
         errors: value of the loss function at each step
@@ -295,7 +311,6 @@ def nonlinear_reconstruction_polarization(initial_guess, measurement, dpm, metho
     Reconstruct an incoming electric field on a Diffraction Phase Microscope, using backpropagation
     Uses scipy for minimizing the cost function
     Reconstructs the entire electric field
-    TODO: add option for reconstructing only the phase
     In:
         initial_guess : Field
         measurement : intensity
@@ -304,6 +319,7 @@ def nonlinear_reconstruction_polarization(initial_guess, measurement, dpm, metho
     Out: 
         guess: Field
         errors: value of the loss function at each step
+    TODO: add option for reconstructing only the phase
     '''
     initial_guess = jones_to_real(initial_guess)
     weights = np.ones_like(measurement)

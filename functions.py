@@ -168,6 +168,5 @@ def letterwavefront(dpm, polarized=True, type="RI", size="klein"):
         field_RI = ( R + 1j*I ).flatten()
         field = np.concatenate((field_APh[:len(field_APh)//2], field_RI[len(field_RI)//2:]))
 
-
     wf = hc.Wavefront(hc.Field(field, dpm.pupil_grid), dpm.wavelength)
     return wf
