@@ -7,6 +7,51 @@ from tqdm import tqdm
 from functions import complex_to_real, jones_to_real, real_to_complex, real_to_jones
 
 
+def fourier_reconstruction(interferogram, diameter, offset, polarization=False, show=False):
+    '''
+    In:
+        interferogram  --  Field or numpy array
+        diameter  --  integer, size of the sidelobe
+        offset  --  integer, distance from the center to the sidelobe
+    '''
+    F = np.fft.fftshift(np.fft.fft2(np.fft.ifftshift(interferogram)))
+
+    mask_y = np.asarray(hc.evaluate_supersampled(hc.make_circular_aperture(diameter, [0, offset]),
+                                            grid=hc.make_uniform_grid(F.shape, F.shape[0]), 
+                                            oversampling=2).shaped) # type: ignore
+    F_sideband_y = F*mask_y
+    F_centered_y = np.roll(F_sideband_y,shift=(-offset,0),axis=(0,1))
+
+    field_y = np.fft.fftshift(np.fft.ifft2(np.fft.ifftshift(F_centered_y)))
+    field_y = np.rot90(field_y,2).flatten()
+
+    if polarization:
+        mask_x = np.asarray(hc.evaluate_supersampled(hc.make_circular_aperture(diameter, [offset,0]),
+                                                grid=hc.make_uniform_grid(F.shape, F.shape[0]), 
+                                                oversampling=2).shaped) # type: ignore
+        F_sideband_x = F*mask_x
+        F_centered_x = np.roll(F_sideband_x,shift=(0,-offset),axis=(0,1))
+
+        field_x = np.fft.fftshift(np.fft.ifft2(np.fft.ifftshift(F_centered_x)))
+        field_x = np.rot90(field_x,2).flatten()
+
+    if show:
+        # Show what's happening
+        plt.imshow(np.log10(np.abs(F)))
+        plt.title("log10(fft(interferogram))")
+        plt.show()
+        uitgeknipt = np.abs(F_sideband_y)
+        if polarization:
+            uitgeknipt += np.abs(F_sideband_x)
+        ncols = 1
+        _fig, ax = plt.subplots(ncols=ncols, layout='compressed',figsize=(3*ncols,3))
+        ax.imshow(np.log10(uitgeknipt))
+        plt.show()
+
+    if polarization:
+        return np.array([field_x, field_y])
+    return field_y
+
 def fourier_reconstruction_scalar(interferogram, diameter, offset, show=False):
     '''
     In:
@@ -14,6 +59,7 @@ def fourier_reconstruction_scalar(interferogram, diameter, offset, show=False):
         diameter  --  integer, size of the sidelobe
         offset  --  integer, distance from the center to the sidelobe
     '''
+    return fourier_reconstruction(interferogram, diameter, offset, polarization=False, show=show)
     F = np.fft.fftshift(np.fft.fft2(np.fft.ifftshift(interferogram)))
     mask = np.asarray(hc.evaluate_supersampled(hc.make_circular_aperture(diameter, [0, offset]),
                                                grid=hc.make_uniform_grid(F.shape, F.shape[0]), 
@@ -45,7 +91,7 @@ def fourier_reconstruction_polarization(interferogram, diameter, offset, show=Fa
         diameter  --  integer, size of the sidelobe
         offset  --  integer, distance from the center to the sidelobe
     '''
-
+    return fourier_reconstruction(interferogram, diameter, offset, polarization=False, show=show)
     F = np.fft.fftshift(np.fft.fft2(np.fft.ifftshift(interferogram)))
     mask_x = np.asarray(hc.evaluate_supersampled(hc.make_circular_aperture(diameter, [offset,0]),
                                                grid=hc.make_uniform_grid(F.shape, F.shape[0]), 

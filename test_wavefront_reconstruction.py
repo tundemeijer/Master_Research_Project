@@ -19,8 +19,8 @@ from plotting_functions import (
 from wavefront_reconstruction import *
 
 
-def test_fourier_reconstruction_scalar():
-    # To test phase_reconstruction_fourier_scalar()
+def test_fourier_reconstruction():
+    # To test fourier_reconstruction()
     gamma = 4
     wavelength = 1e-6
     grating_amplitude = 1 # hoogte pieken en dalen in interferogram
@@ -29,74 +29,53 @@ def test_fourier_reconstruction_scalar():
     factor_period_pixelpitch = 5.88 # aantal pixels in fourier domein, daarmee ook 'zoom'
     factor_spatialfilter_diameter=.6
     grating_period = 40e-6
+    
     dpm = make_dpm(wavelength, grating_period, grating_amplitude, 
                                         f, extent_pupilgrid, 
                                         gamma=gamma, 
                                         factor_period_pixelpitch=factor_period_pixelpitch,
                                         factor_spatialfilter_diameter=factor_spatialfilter_diameter,
                                         polarization=False)
-    scan_dpm(dpm)
 
-    for type in ['RI', 'APh']:
-        wf_in = letterwavefront(dpm, polarized=False, type=type)
-        # scan_dpm(dpm)
+    wf_in = letterwavefront(dpm, polarized=False)
 
-        wf_out_reference = dpm.forward(referencewavefront(dpm))
-        wf_out = dpm.forward(wf_in)
-        wf_out_netjes = wf_out.intensity - wf_out_reference.intensity
-        offset = (dpm.pupil_grid.delta*dpm.pupil_grid.dims)[0] / dpm.grating.period
-        werkt = fourier_reconstruction_scalar(np.asarray(wf_out_netjes.shaped), 
-                                            offset*factor_spatialfilter_diameter, offset, show=True)
-        
-        werkt = hc.Wavefront(hc.Field(werkt, dpm.pupil_grid), dpm.wavelength)
-        if type=='RI':
-            imshow_real_imaginary(wf_in, title="wf_in")#, filename="20261110_wf_in_scalar_RI.png")
-            imshow_real_imaginary(werkt, title=f"Reconstructed wavefront using Fourier transform\ngrating_period={grating_period:.6f}", 
-            filename="images/20261110_fourier_reconstruction_scalar_RI_+offset_bigholecenter.png")
-        if type=='APh':
-            imshow_amplitude_and_phase(wf_in, title="wf_in")#, filename="20261110_wf_in_scalar_APh.png")
-            imshow_amplitude_and_phase(werkt, title=f"Reconstructed wavefront using Fourier transform\ngrating_period={grating_period:.6f}", 
-            filename="images/20261110_fourier_reconstruction_scalar_APh_+offset_bigholecenter.png")
-
-
-def test_fourier_reconstruction_polarization():
-    gamma = 4
-    wavelength = 1e-6
-    grating_amplitude = 1 # hoogte pieken en dalen in interferogram
-    f = .05
-    extent_pupilgrid = 3000e-6
-    factor_period_pixelpitch = 5.88 # aantal pixels in fourier domein, daarmee ook 'zoom'
-    grating_period = 40e-6 # aantal pixels in fourier domein, maar niet de 'zoom'
-    factor_spatialfilter_diameter=.5
+    wf_out_reference = dpm.forward(referencewavefront(dpm, shape='rectangle'))
+    wf_out = dpm.forward(wf_in)
+    wf_out_netjes = wf_out.intensity #- wf_out_reference.intensity
+    offset = (dpm.pupil_grid.delta*dpm.pupil_grid.dims)[0] / dpm.grating.period
+    werkt = fourier_reconstruction(np.asarray(wf_out_netjes.shaped), 
+                                        offset*factor_spatialfilter_diameter, offset, 
+                                        polarization=False, show=True)
+    
+    werkt = hc.Wavefront(hc.Field(werkt, dpm.pupil_grid), dpm.wavelength)
+    # imshow_real_imaginary(wf_in, title="wf_in")
+    imshow_real_imaginary(werkt, title=f"Reconstructed wavefront using Fourier transform\ngrating_period={grating_period:.6f}")
+    # imshow_amplitude_and_phase(wf_in, title="wf_in")
+    imshow_amplitude_and_phase(werkt, title=f"Reconstructed wavefront using Fourier transform\ngrating_period={grating_period:.6f}")
+    
 
     dpm = make_dpm(wavelength, grating_period, grating_amplitude, 
                                         f, extent_pupilgrid, 
                                         gamma=gamma, 
                                         factor_period_pixelpitch=factor_period_pixelpitch,
-                                        factor_spatialfilter_diameter=factor_spatialfilter_diameter)
-    scan_dpm(dpm)
-    # Versie met polarisatie
-    for type in ['RI', 'APh']:
-        wf_in = letterwavefront(dpm, polarized=True, type=type, size="klein")
-        
-        wf_out_reference = dpm.forward(referencewavefront(dpm, polarized=True))
-        wf_out = dpm.forward(wf_in)
+                                        factor_spatialfilter_diameter=factor_spatialfilter_diameter,
+                                        polarization=True)
 
-        wf_out_netjes = wf_out.intensity - wf_out_reference.intensity
-        offset = (dpm.pupil_grid.delta*dpm.pupil_grid.dims)[0] / dpm.grating_L.period
-        werkt = fourier_reconstruction_polarization(np.asarray(wf_out_netjes.shaped), 
-                                            offset*factor_spatialfilter_diameter, offset, show=True)
-        
-        werkt_wf = hc.Wavefront(hc.Field(werkt, dpm.pupil_grid), dpm.wavelength)
-        
-        if type=='APh':
-            imshow_amplitude_and_phase(wf_in, title="wf_in")#, filename="20261110_wf_in_polarization_APh.png")
-            imshow_amplitude_and_phase(werkt_wf, title="Reconstructed wavefront using Fourier transform", 
-            filename="images/20261110_fourier_reconstruction_polarization_APh_+offset_bigholecenter.png")
-        elif type=='RI':
-            imshow_jones_vector(wf_in, title="wf_in")#, filename="20261110_wf_in_polarization_RI.png")
-            imshow_jones_vector(werkt_wf, title=f"Reconstructed wavefront using Fourier transform\ngrating_period={grating_period}", 
-            filename="images/20261110_fourier_reconstruction_polarization_RI_+offset_bigholecenter.png")
+    wf_in = letterwavefront(dpm, polarized=True)
+
+    # wf_out_reference = dpm.forward(referencewavefront(dpm, shape='rectangle'))
+    wf_out = dpm.forward(wf_in)
+    wf_out_netjes = wf_out.intensity #- wf_out_reference.intensity
+    offset = (dpm.pupil_grid.delta*dpm.pupil_grid.dims)[0] / dpm.grating.period
+    werkt = fourier_reconstruction(np.asarray(wf_out_netjes.shaped), 
+                                        offset*factor_spatialfilter_diameter, offset, 
+                                        polarization=True, show=True)
+    
+    werkt = hc.Wavefront(hc.Field(werkt, dpm.pupil_grid), dpm.wavelength)
+    # imshow_real_imaginary(wf_in, title="wf_in")
+    imshow_jones_vector(werkt, title=f"Reconstructed wavefront using Fourier transform\ngrating_period={grating_period:.6f}")
+    # imshow_amplitude_and_phase(wf_in, title="wf_in")
+    imshow_amplitude_and_phase(werkt, title=f"Reconstructed wavefront using Fourier transform\ngrating_period={grating_period:.6f}")
 
 
 def test_nonlinear_reconstruction_scalar_zelfgemaakt():
@@ -249,14 +228,13 @@ def test_nonlinear_reconstruction_polarization():
         wf_reconstructed = hc.Wavefront(reconstruction, dpm.wavelength)
         imshow_stokes_vector(wf_reconstructed, title=f"Method {method} took {end_time-start_time} to complete")
 
-#%%
+
 if __name__ == "__main__":
-    test_fourier_reconstruction_scalar()
-    test_fourier_reconstruction_polarization()
-    test_nonlinear_reconstruction_scalar_zelfgemaakt()
-    test_nonlinear_reconstruction_scalar()
-    test_nonlinear_reconstruction_polarization_zelfgemaakt()
-    test_nonlinear_reconstruction_polarization()
+    test_fourier_reconstruction()
+    # test_nonlinear_reconstruction_scalar_zelfgemaakt()
+    # test_nonlinear_reconstruction_scalar()
+    # test_nonlinear_reconstruction_polarization_zelfgemaakt()
+    # test_nonlinear_reconstruction_polarization()
 
 
 
