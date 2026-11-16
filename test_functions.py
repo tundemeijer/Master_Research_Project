@@ -9,7 +9,7 @@ from plotting_functions import (
 )
 
 
-def test_complex_to_real_1():
+def test_complex_to_real():
     '''
     An array sent through complex_to_real() and then through 
     real_to_complex() should come back unchanged
@@ -18,7 +18,6 @@ def test_complex_to_real_1():
     arr_out = real_to_complex(complex_to_real(arr_in))
     assert sum(arr_in != arr_out) == 0
 
-def test_complex_to_real_2():
     '''
     If complex_to_real() is given an already real array, 
     the second half should all be zeros
@@ -26,6 +25,27 @@ def test_complex_to_real_2():
     arr_in = np.linspace(1, 8, 10)
     arr_out = complex_to_real(arr_in)
     assert sum(np.abs(arr_out[len(arr_out)//2:])) == 0
+
+    '''
+    Multiplication should be done in the complex form, not while stored as real values
+    '''
+    arr1R = np.linspace(1,8,10)
+    arr2R = np.linspace(2,7,10)
+    arr1C = real_to_complex(arr1R)
+    arr2C = real_to_complex(arr2R)
+    assert sum(np.abs(arr1C*arr2C - real_to_complex(arr1R*arr2R))) != 0
+    assert sum(np.abs(arr1R*arr2R - complex_to_real(arr1C*arr2C))) != 0
+
+    '''
+    Addition should be the same wether done in the complex form, or while stored as real values
+    '''
+    arr1R = np.linspace(1,8,10)
+    arr2R = np.linspace(2,7,10)
+    arr1C = real_to_complex(arr1R)
+    arr2C = real_to_complex(arr2R)
+    assert sum(np.abs(arr1C+arr2C - real_to_complex(arr1R+arr2R))) == 0
+    assert sum(np.abs(arr1R+arr2R - complex_to_real(arr1C+arr2C))) == 0
+
 
 def test_jones_to_real():
     '''
@@ -78,7 +98,6 @@ def test_letterwavefront():
 
 
 if __name__ == '__main__':
-    test_complex_to_real_1()
-    test_complex_to_real_2()
+    test_complex_to_real()
     test_jones_to_real()
     test_letterwavefront()
