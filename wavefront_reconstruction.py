@@ -9,6 +9,7 @@ from functions import (
     jones_to_real,
     real_to_complex,
     real_to_jones,
+    referencewavefront,
     wrap_phase,
 )
 
@@ -21,7 +22,7 @@ def fourier_reconstruction(interferogram, diameter, offset, polarization=False, 
         offset  --  integer, distance from the center to the sidelobe
     '''
     F = np.fft.fftshift(np.fft.fft2(np.fft.ifftshift(interferogram)))
-
+    
     mask_y = np.asarray(hc.evaluate_supersampled(hc.make_circular_aperture(diameter, [0, offset]),
                                             grid=hc.make_uniform_grid(F.shape, F.shape[0]), 
                                             oversampling=2).shaped) # type: ignore
@@ -59,6 +60,11 @@ def fourier_reconstruction(interferogram, diameter, offset, polarization=False, 
     return field_y
 
 def fourier_reconstruction_with_phase_correction(interferogram, reference, diameter, offset, polarized, phaseshift=0, show=False):
+    '''
+    In: 
+        interferogram -- science image (Field or ndarray)
+        reference -- interferogram from a flat wavefront (Field or ndarray)
+    '''
     reconstructed = fourier_reconstruction(np.asarray(interferogram), 
                                         diameter, offset, 
                                         polarization=polarized, show=False)
@@ -156,6 +162,10 @@ def nonlinear_reconstruction_scalar_zelfgemaakt(initial_guess, measurement, dpm,
         guess: Field
         errors: value of the loss function at each step
     '''
+    ref_in = referencewavefront(dpm)
+    ref_back = dpm.backward(dpm.forward(ref_in))
+    ref_corr = ref_in.electric_field / ref_back.electric_field
+
     guess = initial_guess
     weights = np.ones_like(measurement)
 
@@ -195,7 +205,7 @@ def nonlinear_reconstruction_scalar_zelfgemaakt(initial_guess, measurement, dpm,
         learning_rate = minimize(fun=lambda x: costfunction(guess - x * step_direction), x0=learning_rate).x  # noqa: B023
 
         if mode == 'wholefield':
-            guess = guess - grad * learning_rate
+            guess = guess - (grad * learning_rate * ref_corr)
         elif mode == 'phaseonly':
             dPh = np.imag(grad * np.conjugate(guess))
             phase = np.angle(guess) - learning_rate * dPh

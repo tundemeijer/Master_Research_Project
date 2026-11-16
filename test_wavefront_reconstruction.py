@@ -40,12 +40,13 @@ def test_fourier_reconstruction():
 
         wf_in = letterwavefront(dpm, polarized=polarized)
 
-        wf_out_reference = dpm.forward(referencewavefront(dpm, polarized=polarized, shape='rectangle'))
+        wf_out_reference = dpm.forward(referencewavefront(dpm, polarized=polarized, shape='circle'))
         wf_out = dpm.forward(wf_in)
         wf_out_netjes = wf_out.intensity #- wf_out_reference.intensity
         offset = (dpm.pupil_grid.delta*dpm.pupil_grid.dims)[0] / dpm.grating.period
+        diameter = offset * max(dpm.center_hole_diameter / dpm.hole_spacing, dpm.side_hole_diameter / dpm.hole_spacing)
         werkt = fourier_reconstruction(np.asarray(wf_out_netjes.shaped), 
-                                            offset*factor_spatialfilter_diameter, offset, 
+                                            diameter, offset, 
                                             polarization=polarized, show=True)
         
         werkt = hc.Wavefront(hc.Field(werkt, dpm.pupil_grid), dpm.wavelength)
@@ -63,7 +64,7 @@ def test_fourier_reconstruction_with_phase_correction():
     extent_pupilgrid = 3000e-6
     factor_period_pixelpitch = 5.88 # aantal pixels in fourier domein, daarmee ook 'zoom'
     factor_spatialfilter_diameter=.6
-    grating_period = 41e-6
+    grating_period = 42e-6
     for polarized in [False]:
         dpm = make_dpm(wavelength, grating_period, grating_amplitude, 
                                             f, extent_pupilgrid, 
@@ -73,7 +74,7 @@ def test_fourier_reconstruction_with_phase_correction():
                                             polarization=polarized, pinhole_location='side')
 
         wf_in = letterwavefront(dpm, polarized=polarized)
-        wf_ref_in = referencewavefront(dpm, polarized=polarized, shape='rectangle')
+        wf_ref_in = referencewavefront(dpm, polarized=polarized, shape='circle')
         wf_ref_out = dpm.forward(wf_ref_in)
         wf_out = dpm.forward(wf_in)
         wf_out_netjes = wf_out.intensity #- wf_ref_out.intensity
@@ -84,9 +85,9 @@ def test_fourier_reconstruction_with_phase_correction():
         wf_reconstructed_phaseshift = hc.Wavefront(hc.Field(field, dpm.pupil_grid), dpm.wavelength)
 
         imshow_amplitude_and_phase(wf_in, title="wf_in", vmaxp=np.pi)
-        imshow_real_imaginary(wf_in, title="wf_in")
+        # imshow_real_imaginary(wf_in, title="wf_in")
         imshow_amplitude_and_phase(wf_reconstructed_phaseshift, vmaxp=np.pi, title=f"Reconstructed wavefront with phase shifted by {phaseshift}")# with phase shifted by {phaseshift}")#, filename=f"images/{today()}_fourier_reconstruction_polarization_corrected.png")
-        imshow_real_imaginary(wf_reconstructed_phaseshift, title=f"Reconstructed wavefront with phase shifted by {phaseshift}")
+        # imshow_real_imaginary(wf_reconstructed_phaseshift, title=f"Reconstructed wavefront with phase shifted by {phaseshift}")
 
 
 def test_nonlinear_reconstruction_scalar_zelfgemaakt():
@@ -96,7 +97,7 @@ def test_nonlinear_reconstruction_scalar_zelfgemaakt():
     f = .05
     extent_pupilgrid = 3000e-6 
     factor_period_pixelpitch = 5.88 # aantal pixels in fourier domein, daarmee ook 'zoom'
-    grating_period = 100e-6 # aantal pixels in fourier domein, maar niet de 'zoom'
+    grating_period = 42e-6 # aantal pixels in fourier domein, maar niet de 'zoom'
 
     polarized = False
     dpm = make_dpm(wavelength, grating_period, grating_amplitude, 
@@ -104,19 +105,20 @@ def test_nonlinear_reconstruction_scalar_zelfgemaakt():
                     gamma=gamma, 
                     factor_period_pixelpitch=factor_period_pixelpitch,
                     factor_spatialfilter_diameter=0.6,
-                    polarization=polarized)
+                    polarization=polarized, pinhole_location='center')
 
     wf_in = letterwavefront(dpm, polarized=polarized)
-    imshow_real_imaginary(wf_in, title="wf_in")
-    #imshow_amplitude_and_phase(wf_in)
+    # imshow_real_imaginary(wf_in, title="wf_in")
+    imshow_amplitude_and_phase(wf_in, title="wf_in", vmaxp=np.pi)
     wf_out = dpm.forward(wf_in)
 
-    first_guess = referencewavefront(dpm, polarized, shape='rectangle').electric_field
+    first_guess = referencewavefront(dpm, polarized, shape='circle').electric_field
     n_iter = 10
-    result_conj_field, errors_conj_field = nonlinear_reconstruction_scalar_zelfgemaakt(first_guess, wf_out.intensity, dpm, n_iter, method='conjugate', mode='wholefield')
-    imshow_real_imaginary(result_conj_field, title='conjugate gradient, whole field')
     result_steep_field, errors_steep_field = nonlinear_reconstruction_scalar_zelfgemaakt(first_guess, wf_out.intensity, dpm, n_iter, method='steepest', mode='wholefield')
-    imshow_real_imaginary(result_steep_field, title='steepest descent, whole field')
+    imshow_amplitude_and_phase(result_steep_field, title='steepest descent, whole field')
+    # imshow_real_imaginary(result_steep_field, title='steepest descent, whole field')
+    # result_conj_field, errors_conj_field = nonlinear_reconstruction_scalar_zelfgemaakt(first_guess, wf_out.intensity, dpm, n_iter, method='conjugate', mode='wholefield')
+    # imshow_amplitude_and_phase(result_conj_field, title='conjugate gradient, whole field')
     # result_conj_phase, errors_conj_phase = wavefront_reconstruction_scalar_zelfgemaakt(first_guess, wf_out.intensity, dpm, n_iter, method='conjugate', mode='phaseonly')
     # imshow_real_imaginary(result_conj_phase)
     # result_steep_phase, errors_steep_phase = wavefront_reconstruction_scalar_zelfgemaakt(first_guess, wf_out.intensity, dpm, n_iter, method='steepest', mode='phaseonly')
@@ -124,7 +126,7 @@ def test_nonlinear_reconstruction_scalar_zelfgemaakt():
 
     
     plt.plot(errors_steep_field, label='steepest descent, whole field')
-    plt.plot(errors_conj_field, label='conjugate gradient, whole field')
+    # plt.plot(errors_conj_field, label='conjugate gradient, whole field')
     # plt.plot(errors_steep_phase, label='steepest descent, phase only')
     # plt.plot(errors_conj_phase, label='conjugate gradient, phase only')
     plt.yscale('log')
@@ -188,7 +190,7 @@ def test_nonlinear_reconstruction_polarization_zelfgemaakt():
     #imshow_amplitude_and_phase(wf_in)
     wf_out = dpm.forward(wf_in)
 
-    first_guess = referencewavefront(dpm, polarized=polarization, shape='rectangle').electric_field
+    first_guess = referencewavefront(dpm, polarized=polarization, shape='circle').electric_field
     n_iter = 10
     result_conj_field, errors_conj_field = nonlinear_reconstruction_polarization_zelfgemaakt(first_guess, wf_out.intensity, dpm, n_iter, method='conjugate', mode='wholefield')
     imshow_jones_vector(result_conj_field, title='conjugate gradient, whole field')
@@ -244,8 +246,8 @@ def test_nonlinear_reconstruction_polarization():
 
 if __name__ == "__main__":
     # test_fourier_reconstruction()
-    # test_fourier_reconstruction_with_phase_correction()
-    # test_nonlinear_reconstruction_scalar_zelfgemaakt()
+    test_fourier_reconstruction_with_phase_correction()
+    test_nonlinear_reconstruction_scalar_zelfgemaakt()
     # test_nonlinear_reconstruction_scalar()
-    test_nonlinear_reconstruction_polarization_zelfgemaakt()
+    # test_nonlinear_reconstruction_polarization_zelfgemaakt()
     # test_nonlinear_reconstruction_polarization()
