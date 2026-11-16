@@ -178,5 +178,5 @@ def letterwavefront(dpm, polarized=True, type="RI", size="klein"):
                 f = img_to_arr('letters/f-groot.png', dpm.pupil_grid.dims)
                 field = (A * np.exp(1j * f)).flatten()
 
-    wf = hc.Wavefront(hc.Field(field, dpm.pupil_grid), dpm.wavelength)
+    wf = hc.Wavefront(hc.Field(dpm.aperture * field, dpm.pupil_grid), dpm.wavelength)
     return wf
