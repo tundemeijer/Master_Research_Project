@@ -355,3 +355,16 @@ def nonlinear_reconstruction_polarization(initial_guess, measurement, dpm, metho
                         )
     print(result)
     return hc.Field(real_to_jones(result.x), dpm.pupil_grid)
+
+def nonlinear_reconstruction_zelfgemaakt(initial_guess, measurement, dpm, n_iter, method='conjugate', mode='wholefield', show=True):
+    if dpm.__class__.__name__ == "PolarizationDPM":
+        return nonlinear_reconstruction_polarization_zelfgemaakt(initial_guess, measurement, dpm, n_iter, method, mode)
+    if dpm.__class__.__name__ == "ScalarDPM":
+        return nonlinear_reconstruction_scalar_zelfgemaakt(initial_guess, measurement, dpm, n_iter, method, mode)
+
+    
+def nonlinear_reconstruction(initial_guess, measurement, dpm, method='Newton-CG', mode='wholefield', show=True, maxiter=None):
+    if dpm.__class__.__name__ == "PolarizationDPM":
+        return nonlinear_reconstruction_polarization_zelfgemaakt(initial_guess, measurement, dpm, method, mode, show, maxiter)
+    if dpm.__class__.__name__ == "ScalarDPM":
+        return nonlinear_reconstruction_scalar_zelfgemaakt(initial_guess, measurement, dpm, method, mode, show, maxiter)

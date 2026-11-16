@@ -9,6 +9,7 @@ from diffractionphasemicroscope import make_dpm, scan_dpm
 from functions import (
     letterwavefront,
     referencewavefront,
+    today,
 )
 from plotting_functions import (
     imshow_amplitude_and_phase,
@@ -86,7 +87,7 @@ def test_fourier_reconstruction_with_phase_correction():
 
         imshow_amplitude_and_phase(wf_in, title="wf_in", vmaxp=np.pi)
         # imshow_real_imaginary(wf_in, title="wf_in")
-        imshow_amplitude_and_phase(wf_reconstructed_phaseshift, vmaxp=np.pi, title=f"Reconstructed wavefront with phase shifted by {phaseshift}")# with phase shifted by {phaseshift}")#, filename=f"images/{today()}_fourier_reconstruction_polarization_corrected.png")
+        imshow_amplitude_and_phase(wf_reconstructed_phaseshift, vmaxp=np.pi, title=f"Reconstructed wavefront with phase shifted by {phaseshift}", filename=f"images/{today()}_fourier_reconstruction_polarization_corrected.png")
         # imshow_real_imaginary(wf_reconstructed_phaseshift, title=f"Reconstructed wavefront with phase shifted by {phaseshift}")
 
 
@@ -114,10 +115,10 @@ def test_nonlinear_reconstruction_scalar_zelfgemaakt():
 
     first_guess = referencewavefront(dpm, polarized, shape='circle').electric_field
     n_iter = 10
-    result_steep_field, errors_steep_field = nonlinear_reconstruction_scalar_zelfgemaakt(first_guess, wf_out.intensity, dpm, n_iter, method='steepest', mode='wholefield')
-    imshow_amplitude_and_phase(result_steep_field, title='steepest descent, whole field')
+    result_steep_field, errors_steep_field = nonlinear_reconstruction_zelfgemaakt(first_guess, wf_out.intensity, dpm, n_iter, method='steepest', mode='wholefield')
+    imshow_amplitude_and_phase(result_steep_field, title=f'steepest descent, whole field ({n_iter} iterations)', filename=f"images/{today()}_nonlinear_reconstruction_scalar_N=10.png")
     # imshow_real_imaginary(result_steep_field, title='steepest descent, whole field')
-    # result_conj_field, errors_conj_field = nonlinear_reconstruction_scalar_zelfgemaakt(first_guess, wf_out.intensity, dpm, n_iter, method='conjugate', mode='wholefield')
+    # result_conj_field, errors_conj_field = nonlinear_reconstruction_zelfgemaakt(first_guess, wf_out.intensity, dpm, n_iter, method='conjugate', mode='wholefield')
     # imshow_amplitude_and_phase(result_conj_field, title='conjugate gradient, whole field')
     # result_conj_phase, errors_conj_phase = wavefront_reconstruction_scalar_zelfgemaakt(first_guess, wf_out.intensity, dpm, n_iter, method='conjugate', mode='phaseonly')
     # imshow_real_imaginary(result_conj_phase)
@@ -161,7 +162,7 @@ def test_nonlinear_reconstruction_scalar():
 
     for method, maxiter in [['CG',50]]:
         start_time = datetime.now()  # noqa: DTZ005
-        result = nonlinear_reconstruction_scalar(guess, wf_out.intensity, dpm, method=method,show=True, maxiter=maxiter)
+        result = nonlinear_reconstruction(guess, wf_out.intensity, dpm, method=method,show=True, maxiter=maxiter)
         end_time = datetime.now()  # noqa: DTZ005
         print(f"Method {method} took {end_time-start_time} to complete")
         imshow_amplitude_and_phase(result, title=f"Method {method} took {end_time-start_time} to complete")
@@ -192,13 +193,13 @@ def test_nonlinear_reconstruction_polarization_zelfgemaakt():
 
     first_guess = referencewavefront(dpm, polarized=polarization, shape='circle').electric_field
     n_iter = 10
-    result_conj_field, errors_conj_field = nonlinear_reconstruction_polarization_zelfgemaakt(first_guess, wf_out.intensity, dpm, n_iter, method='conjugate', mode='wholefield')
+    result_conj_field, errors_conj_field = nonlinear_reconstruction_zelfgemaakt(first_guess, wf_out.intensity, dpm, n_iter, method='conjugate', mode='wholefield')
     imshow_jones_vector(result_conj_field, title='conjugate gradient, whole field')
-    result_steep_field, errors_steep_field = nonlinear_reconstruction_polarization_zelfgemaakt(first_guess, wf_out.intensity, dpm, n_iter, method='steepest', mode='wholefield')
+    result_steep_field, errors_steep_field = nonlinear_reconstruction_zelfgemaakt(first_guess, wf_out.intensity, dpm, n_iter, method='steepest', mode='wholefield')
     imshow_jones_vector(result_steep_field, title='steepest descent, whole field')
-    # result_conj_phase, errors_conj_phase = wavefront_reconstruction_scalar_zelfgemaakt(first_guess, wf_out.intensity, dpm, n_iter, method='conjugate', mode='phaseonly')
+    # result_conj_phase, errors_conj_phase = wavefront_reconstruction_zelfgemaakt(first_guess, wf_out.intensity, dpm, n_iter, method='conjugate', mode='phaseonly')
     # imshow_jones_vector(result_conj_phase)
-    # result_steep_phase, errors_steep_phase = wavefront_reconstruction_scalar_zelfgemaakt(first_guess, wf_out.intensity, dpm, n_iter, method='steepest', mode='phaseonly')
+    # result_steep_phase, errors_steep_phase = wavefront_reconstruction_zelfgemaakt(first_guess, wf_out.intensity, dpm, n_iter, method='steepest', mode='phaseonly')
     # imshow_jones_vector(result_steep_phase)
 
     
@@ -236,7 +237,7 @@ def test_nonlinear_reconstruction_polarization():
 
     for method, maxiter in [['CG',50]]:
         start_time = datetime.now()  # noqa: DTZ005
-        reconstruction = nonlinear_reconstruction_polarization(guess, measurement, dpm, method=method, maxiter=maxiter)
+        reconstruction = nonlinear_reconstruction(guess, measurement, dpm, method=method, maxiter=maxiter)
         end_time = datetime.now()  # noqa: DTZ005
         print(f"Method {method} took {end_time-start_time} to complete")
         imshow_jones_vector(reconstruction, title=f"Method {method} took {end_time-start_time} to complete")
@@ -246,8 +247,8 @@ def test_nonlinear_reconstruction_polarization():
 
 if __name__ == "__main__":
     # test_fourier_reconstruction()
-    test_fourier_reconstruction_with_phase_correction()
+    # test_fourier_reconstruction_with_phase_correction()
     test_nonlinear_reconstruction_scalar_zelfgemaakt()
-    # test_nonlinear_reconstruction_scalar()
+    test_nonlinear_reconstruction_scalar()
     # test_nonlinear_reconstruction_polarization_zelfgemaakt()
     # test_nonlinear_reconstruction_polarization()
