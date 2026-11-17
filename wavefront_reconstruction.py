@@ -60,8 +60,8 @@ def fourier_reconstruction(interferogram, dpm, show=False):
         plt.show()
 
     if polarization:
-        return np.array([field_x, field_y])
-    return field_y
+        return hc.Field([field_x.flatten(), field_y.flatten()], dpm.pupil_grid)
+    return hc.Field(field_y.flatten(), dpm.pupil_grid)
 
 def fourier_reconstruction_with_phase_correction(interferogram, reference, dpm, phaseshift=0, show=False):
     '''

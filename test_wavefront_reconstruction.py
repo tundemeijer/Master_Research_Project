@@ -38,7 +38,7 @@ def test_fourier_reconstruction():
                                             factor_period_pixelpitch=factor_period_pixelpitch,
                                             factor_spatialfilter_diameter=factor_spatialfilter_diameter,
                                             polarization=polarized)
-        scan_dpm(dpm)
+        # scan_dpm(dpm)
         wf_in = letterwavefront(dpm)
         imshow_amplitude_and_phase(wf_in)
 
@@ -47,12 +47,8 @@ def test_fourier_reconstruction():
         hc.imshow_field(wf_out.intensity, cmap='inferno')
         plt.show()
         wf_out_netjes = wf_out.intensity #- wf_out_reference.intensity
-        offset = (dpm.pupil_grid.delta*dpm.pupil_grid.dims)[0] / dpm.grating.period
-        diameter = offset * max(dpm.center_hole_diameter / dpm.hole_spacing, dpm.side_hole_diameter / dpm.hole_spacing)
-        werkt = fourier_reconstruction(np.asarray(wf_out_netjes.shaped), 
-                                            dpm, show=True)
+        werkt = fourier_reconstruction(np.asarray(wf_out_netjes.shaped), dpm, show=True)
         
-        werkt = hc.Wavefront(hc.Field(werkt, dpm.pupil_grid), dpm.wavelength)
         # imshow_real_imaginary(wf_in, title="wf_in")
         imshow_real_imaginary(werkt, title=f"Reconstructed wavefront using Fourier transform\ngrating_period={grating_period:.6f}")
         # imshow_amplitude_and_phase(wf_in, title="wf_in")
@@ -84,7 +80,7 @@ def test_fourier_reconstruction_with_phase_correction():
 
         phaseshift = 0
         field = fourier_reconstruction_with_phase_correction(wf_out_netjes.shaped, wf_ref_out.intensity.shaped, dpm)
-        wf_reconstructed_phaseshift = hc.Wavefront(hc.Field(field, dpm.pupil_grid), dpm.wavelength)
+        wf_reconstructed_phaseshift = hc.Wavefront(field, dpm.wavelength)
 
         imshow_amplitude_and_phase(wf_in, title="wf_in", vmaxp=np.pi)
         imshow_stokes_vector(wf_in, "wf_in")
@@ -255,7 +251,7 @@ def test_nonlinear_reconstruction_polarization():
 if __name__ == "__main__":
     test_fourier_reconstruction()
     test_fourier_reconstruction_with_phase_correction()
-    test_nonlinear_reconstruction_scalar_zelfgemaakt()
-    test_nonlinear_reconstruction_scalar()
-    test_nonlinear_reconstruction_polarization_zelfgemaakt()
-    test_nonlinear_reconstruction_polarization()
+    # test_nonlinear_reconstruction_scalar_zelfgemaakt()
+    # test_nonlinear_reconstruction_scalar()
+    # test_nonlinear_reconstruction_polarization_zelfgemaakt()
+    # test_nonlinear_reconstruction_polarization()
