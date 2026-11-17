@@ -110,7 +110,7 @@ def imshow_waveplate_effect(wavefront_in, waveplate):
     plt.show()
 
 
-def imshow_stokes_vector(wavefront, title="", filename="", show=True):
+def imshow_stokes_vector(wavefront, title="", filename="", show=True, fig=None, ax=None):
     '''
     In:
         wavefront : any Wavefront object, polarized or not
@@ -120,7 +120,10 @@ def imshow_stokes_vector(wavefront, title="", filename="", show=True):
             "Input must be a Wavefront, not "+str(wavefront.__class__.__name__)
         )
     I_max = wavefront.I.max()
-    fig, axes = plt.subplots(ncols=2, nrows=2, layout='compressed',figsize=(6,6))
+    if ax is None:
+        fig, axes = plt.subplots(ncols=2, nrows=2, layout='compressed',figsize=(6,6))
+    else:
+        axes = ax
 
     axes[0,0].set_title('I')
     img = hc.imshow_field(wavefront.I, cmap='inferno', ax=axes[0,0])
@@ -141,12 +144,14 @@ def imshow_stokes_vector(wavefront, title="", filename="", show=True):
     plt.suptitle(title)
     if filename:
         plt.savefig(filename, dpi=450)
+    if not (ax is None):
+        return fig, axes
     if show:
         plt.show()
     plt.show()
 
 
-def _imshow_jones_vector_ndarray(field, title="", filename="", show=True,
+def _imshow_jones_vector_ndarray(field, title="", filename="", show=True, fig=None, ax=None,
                         vmin=None, vmax=None):
     '''
     field : must be fully polarized
@@ -170,7 +175,10 @@ def _imshow_jones_vector_ndarray(field, title="", filename="", show=True,
     if not vmax:
         vmax = np.max([Rx, Ry, Ix, Iy])
 
-    fig, axes = plt.subplots(ncols=2, nrows=2, layout='compressed',figsize=(6,6))
+    if ax is None:
+        fig, axes = plt.subplots(ncols=2, nrows=2, layout='compressed',figsize=(6,6))
+    else:
+        axes = ax
 
     axes[0,0].set_title('Real (x)')
     img = axes[0,0].imshow(Rx, cmap='inferno', vmin=vmin, vmax=vmax)
@@ -192,11 +200,13 @@ def _imshow_jones_vector_ndarray(field, title="", filename="", show=True,
     plt.suptitle(title)
     if filename:
         plt.savefig(filename, dpi=450)
+    if not (ax is None):
+        return fig, axes
     if show:
         plt.show()
     plt.close()
 
-def _imshow_jones_vector_field(field, title="", filename="", show=True,
+def _imshow_jones_vector_field(field, title="", filename="", show=True, fig=None, ax=None,
                         vmin=None, vmax=None):
     '''
     field : must be fully polarized
@@ -227,7 +237,10 @@ def _imshow_jones_vector_field(field, title="", filename="", show=True,
     if not vmax:
         vmax = np.max([Rx, Ry, Ix, Iy])
 
-    fig, axes = plt.subplots(ncols=2, nrows=2, layout='compressed',figsize=(6,6))
+    if ax is None:
+        fig, axes = plt.subplots(ncols=2, nrows=2, layout='compressed',figsize=(6,6))
+    else:
+        axes = ax
 
     axes[0,0].set_title('Real (x)')
     img = hc.imshow_field(Rx, cmap='inferno', vmin=vmin, vmax=vmax, ax=axes[0,0])
@@ -249,19 +262,21 @@ def _imshow_jones_vector_field(field, title="", filename="", show=True,
     plt.suptitle(title)
     if filename:
         plt.savefig(filename, dpi=450)
+    if not (ax is None):
+        return fig, axes
     if show:
         plt.show()
     plt.close()
 
-def imshow_jones_vector(field, title="", filename="", show=True, 
+def imshow_jones_vector(field, title="", filename="", show=True, fig=None, ax=None, 
                                vmin=None, vmax=None):
     '''
     Plot the Jones vector of a fully polarized Wavefront or Field
     '''
     if field.__class__.__name__ in ["OldStyleField", "Wavefront"]:
-        return _imshow_jones_vector_field(field, title, filename, show, vmin, vmax)
+        return _imshow_jones_vector_field(field, title, filename, show, fig, ax, vmin, vmax)
     elif field.__class__.__name__ == "ndarray" and (field.dtype == "complex128"):
-        return _imshow_jones_vector_ndarray(field, title, filename, show, vmin, vmax)
+        return _imshow_jones_vector_ndarray(field, title, filename, show, fig, ax, vmin, vmax)
 
     else:
         raise NotImplementedError(
@@ -269,7 +284,7 @@ def imshow_jones_vector(field, title="", filename="", show=True,
         )
 
 
-def _imshow_amplitude_and_phase_wavefront(wf, title="", filename="", show=True, 
+def _imshow_amplitude_and_phase_wavefront(wf, title="", filename="", show=True, fig=None, ax=None,
                                          vminI=None, vmaxI=None, vmaxp=None):
     '''
     Plot amplitude and phase of a Wavefront
@@ -284,9 +299,11 @@ def _imshow_amplitude_and_phase_wavefront(wf, title="", filename="", show=True,
     if not vmaxp:
         vmaxp = np.max(np.abs(wf.phase))
     vminp = -vmaxp
-
-    fig, axes = plt.subplots(ncols=ncols, nrows=nrows, layout='compressed',figsize=(4*ncols,4*nrows))
-        
+    if ax is None:
+        fig, axes = plt.subplots(ncols=ncols, nrows=nrows, layout='compressed',figsize=(4*ncols,4*nrows))
+    else:
+        axes = ax
+    
     if wf.is_partially_polarized:
         axes[0,0].set_title('Amplitude (1)')
         img = hc.imshow_field(wf.amplitude[0,0], vmin=vminI, vmax=vmaxI, cmap='inferno', ax=axes[0,0])
@@ -340,11 +357,13 @@ def _imshow_amplitude_and_phase_wavefront(wf, title="", filename="", show=True,
     plt.suptitle(title)
     if filename:
         plt.savefig(filename, dpi=450)
+    if not (ax is None):
+        return fig, axes
     if show:
         plt.show()
     plt.close()
 
-def _imshow_amplitude_and_phase_field(field, title="", filename="", show=True, 
+def _imshow_amplitude_and_phase_field(field, title="", filename="", show=True, fig=None, ax=None,
                                               vminI=None, vmaxI=None, vmaxp=None):
     '''
     Plot amplitude and phase of an electric field, given as an OldStyleField object
@@ -360,11 +379,13 @@ def _imshow_amplitude_and_phase_field(field, title="", filename="", show=True,
         )
     if polarized:
         warnings.warn("Calling _imshow_amplitude_and_phase_wavefront() instead")
-        return _imshow_amplitude_and_phase_wavefront(hc.Wavefront(field), title, filename, show, vminI, vmaxI, vmaxp)
-
+        return _imshow_amplitude_and_phase_wavefront(hc.Wavefront(field), title, filename, show, fig, ax, vminI, vmaxI, vmaxp)
 
     ncols = 2
-    fig, axes = plt.subplots(ncols=ncols, layout='compressed',figsize=(4*ncols,4))
+    if ax is None:
+        fig, axes = plt.subplots(ncols=ncols, layout='compressed',figsize=(4*ncols,4))
+    else:
+        axes = ax
 
     axes[0].set_title('Amplitude')
     img = hc.imshow_field(np.abs(field), vmin=vminI, vmax=vmaxI, cmap='inferno', ax=axes[0])
@@ -382,11 +403,13 @@ def _imshow_amplitude_and_phase_field(field, title="", filename="", show=True,
     plt.suptitle(title)
     if filename:
         plt.savefig(filename, dpi=450)
+    if not (ax is None):
+        return fig, axes
     if show:
         plt.show()
     plt.close()
 
-def _imshow_amplitude_and_phase_ndarray(field, title="", filename="", show=True, 
+def _imshow_amplitude_and_phase_ndarray(field, title="", filename="", show=True, fig=None, ax=None,
                                                   vminI=None, vmaxI=None, vmaxp=None):
     '''
     Plot amplitude and phase of an electric field, given as a complex numpy array
@@ -402,7 +425,10 @@ def _imshow_amplitude_and_phase_ndarray(field, title="", filename="", show=True,
         )
     field = np.flip(field, axis=0)
     ncols = 2
-    fig, axes = plt.subplots(ncols=ncols, layout='compressed',figsize=(4*ncols,4))
+    if ax is None:
+        fig, axes = plt.subplots(ncols=ncols, layout='compressed',figsize=(4*ncols,4))
+    else:
+        axes = ax
 
     axes[0].set_title('Amplitude')
     img = axes[0].imshow(np.abs(field), vmin=vminI, vmax=vmaxI, cmap='inferno')
@@ -421,42 +447,42 @@ def _imshow_amplitude_and_phase_ndarray(field, title="", filename="", show=True,
     plt.suptitle(title)
     if filename:
         plt.savefig(filename, dpi=450)
+    if not (ax is None):
+        return fig, axes
     if show:
         plt.show()
     plt.close()
 
-def imshow_amplitude_and_phase(field, title="", filename="", show=True, 
+def imshow_amplitude_and_phase(field, title="", filename="", show=True, fig=None, ax=None,
                                vminI=None, vmaxI=None, vmaxp=None):
     '''
     Plot amplitude and phase of a Wavefront or Field
     '''
     if field.__class__.__name__ == "Wavefront":
-        return _imshow_amplitude_and_phase_wavefront(field, title, filename, show, vminI, vmaxI, vmaxp)
+        return _imshow_amplitude_and_phase_wavefront(field, title, filename, show, fig, ax, vminI, vmaxI, vmaxp)
     elif field.__class__.__name__ == "OldStyleField":
-        return _imshow_amplitude_and_phase_field(field, title, filename, show, vminI, vmaxI, vmaxp)
+        return _imshow_amplitude_and_phase_field(field, title, filename, show, fig, ax, vminI, vmaxI, vmaxp)
     elif field.__class__.__name__ == "ndarray" and (field.dtype == "complex128" or field.dtype == "float64"):
-        return _imshow_amplitude_and_phase_ndarray(field, title, filename, show, vminI, vmaxI, vmaxp)
+        return _imshow_amplitude_and_phase_ndarray(field, title, filename, show, fig, ax, vminI, vmaxI, vmaxp)
 
     else:
         raise NotImplementedError(
             "This function does not currently support that type of input"
         )
 
-def _imshow_intensity_and_phase(field, title="", filename="", show=True, 
-                               vminI=None, vmaxI=None, vmaxp=None):
-    warnings.warn("Please call imshow_amplitude_and_phase() instead")
-    return imshow_amplitude_and_phase(field, title, filename, show, 
-                               vminI, vmaxI, vmaxp)
-
-def _imshow_real_imaginary_ndarray(field, title="", filename="", show=True,
+def _imshow_real_imaginary_ndarray(field, title="", filename="", show=True, fig=None, ax=None,
                           vmin=None, vmax=None):
     '''
     Plot the real and imaginary parts of a complex numpy array
     '''
-    polarized, _partially_polarized, shaped = deduce_polarization_from_array(field)
+    polarized, partially_polarized, shaped = deduce_polarization_from_array(field)
+    if partially_polarized:
+        raise TypeError(
+            "Input Field must not be unpolarized or fully polarized"
+        )
     if polarized:
         warnings.warn("Input Field must be unpolarized, calling imshow_jones_vector() instead")
-        imshow_jones_vector(field, title, filename, show,
+        imshow_jones_vector(field, title, filename, show, fig, ax,
                           vmin, vmax)
         return
     if not shaped:
@@ -465,7 +491,10 @@ def _imshow_real_imaginary_ndarray(field, title="", filename="", show=True,
         )
     field = np.flip(field, axis=0)
     ncols = 2
-    fig, axes = plt.subplots(ncols=ncols, layout='compressed',figsize=(4*ncols,4))
+    if ax is None:
+        fig, axes = plt.subplots(ncols=ncols, layout='compressed',figsize=(4*ncols,4))
+    else:
+        axes = ax
 
     axes[0].set_title('Real')
     img = axes[0].imshow(np.real(field), cmap='inferno', vmin=vmin, vmax=vmax)
@@ -478,21 +507,27 @@ def _imshow_real_imaginary_ndarray(field, title="", filename="", show=True,
     plt.suptitle(title)
     if filename:
         plt.savefig(filename, dpi=450)
+    if not (ax is None):
+        return fig, axes
     if show:
         plt.show()
     plt.close()
 
-def _imshow_real_imaginary_field(field, title="", filename="", show=True,
+def _imshow_real_imaginary_field(field, title="", filename="", show=True, fig=None, ax=None,
                           vmin=None, vmax=None):
     '''
     Plot the real and imaginary parts of an unpolarized Field or Wavefront
     '''
     if field.__class__.__name__ == "Wavefront":
         field = field.electric_field
-    polarized, _partially_polarized, shaped = deduce_polarization_from_array(field)
+    polarized, partially_polarized, shaped = deduce_polarization_from_array(field)
+    if partially_polarized:
+        raise TypeError(
+            "Input Field must not be unpolarized or fully polarized"
+        )
     if polarized:
         warnings.warn("Input Field must be unpolarized, calling imshow_jones_vector() instead")
-        imshow_jones_vector(field, title, filename, show,
+        imshow_jones_vector(field, title, filename, show, fig, ax,
                           vmin, vmax)
         return
     if shaped:
@@ -500,8 +535,11 @@ def _imshow_real_imaginary_field(field, title="", filename="", show=True,
             "Input Field should not be shaped"
         )
     ncols = 2
-    fig, axes = plt.subplots(ncols=ncols, layout='compressed',figsize=(4*ncols,4))
-
+    if ax is None:
+        fig, axes = plt.subplots(ncols=ncols, layout='compressed',figsize=(4*ncols,4))
+    else:
+        axes = ax
+    
     axes[0].set_title('Real')
     img = hc.imshow_field(np.real(field), cmap='inferno', vmin=vmin, vmax=vmax, ax=axes[0])
     fig.colorbar(img, ax=axes[0])
@@ -513,21 +551,63 @@ def _imshow_real_imaginary_field(field, title="", filename="", show=True,
     plt.suptitle(title)
     if filename:
         plt.savefig(filename, dpi=450)
+    if not (ax is None):
+        return fig, axes
     if show:
         plt.show()
     plt.close()
 
-def imshow_real_imaginary(field, title="", filename="", show=True, 
+def imshow_real_imaginary(field, title="", filename="", show=True, fig=None, ax=None, 
                                vmin=None, vmax=None):
     '''
     Plot the real and imaginary components of an unpolarized Wavefront or Field
     '''
     if field.__class__.__name__ in ["Wavefront", "OldStyleField"]:
-        return _imshow_real_imaginary_field(field, title, filename, show, vmin, vmax)
+        return _imshow_real_imaginary_field(field, title, filename, show, fig, ax, vmin, vmax)
     elif field.__class__.__name__ == "ndarray" and (field.dtype == "complex128"):
-        return _imshow_real_imaginary_ndarray(field, title, filename, show, vmin, vmax)
+        return _imshow_real_imaginary_ndarray(field, title, filename, show, fig, ax, vmin, vmax)
 
     else:
         raise NotImplementedError(
             "This function does not currently support that type of input"
         )
+
+
+
+def imshow_before_after(before, after, fun=imshow_amplitude_and_phase, title="", filename="", vminI=None, vmaxI=None, vmaxp=None):
+    '''
+    TODO: make sure vmin/vmax get forwarded correctly
+    '''
+    if before.__class__.__name__ == "Wavefront":
+        polarized1, partially_polarized1 = before.is_polarized, before.is_partially_polarized
+    else:
+        polarized1, partially_polarized1, _shaped1 = deduce_polarization_from_array(before)
+    if after.__class__.__name__ == "Wavefront":
+        polarized2, partially_polarized2 = after.is_polarized, after.is_partially_polarized
+    else:
+        polarized2, partially_polarized2, _shaped1 = deduce_polarization_from_array(after)
+    if (polarized1, partially_polarized1) != (polarized2, partially_polarized2):
+        raise TypeError ( "The two input fields must have the same polarization" )
+    
+    if partially_polarized1 and (fun==imshow_amplitude_and_phase):
+        nrows = 4
+    elif polarized1 or (fun==imshow_stokes_vector):
+        nrows = 2
+    else:
+        nrows = 1
+    ncols = 4
+    fig, axes = plt.subplots(ncols=ncols, nrows=nrows, layout='compressed',figsize=(4*ncols,4*nrows))
+    
+    if polarized1 or (fun==imshow_stokes_vector):
+        axes1 = axes[:,:2]
+        axes2 = axes[:,2:]
+    else:
+        axes1 = axes[:2]
+        axes2 = axes[2:]
+    fun(before, fig=fig, ax=axes1)
+    fun(after, fig=fig, ax=axes2)
+
+    plt.suptitle(title)
+    if filename:
+        plt.savefig(filename, dpi=450)
+    plt.show()

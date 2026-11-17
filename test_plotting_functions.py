@@ -176,9 +176,35 @@ def test_imshow_amplitude_and_phase():
             raise Exception ("Hé die hoorde niet goed te gaan")
 
 
+def test_imshow_before_after():
+    fun = imshow_stokes_vector
+    for wf in [wf_scalar, wf_pol, wf_parpol]:
+        imshow_before_after(wf, wf, fun)
+    fun = imshow_real_imaginary
+    for wf in [wf_scalar, wf_pol]:
+        imshow_before_after(wf, wf, fun)
+    fun = imshow_amplitude_and_phase
+    for wf in [wf_scalar, wf_pol, wf_parpol]:
+        imshow_before_after(wf, wf, fun)
+
+    fun = imshow_real_imaginary
+    for wf in [field_scalar, field_pol]:
+        imshow_before_after(wf, wf, fun)
+    fun = imshow_amplitude_and_phase
+    for wf in [field_scalar, field_pol]:
+        imshow_before_after(wf, wf, fun)
+
+    fun = imshow_real_imaginary
+    for wf in [arr_scalar, arr_pol]:
+        imshow_before_after(wf, wf, fun)
+    fun = imshow_amplitude_and_phase
+    for wf in [arr_scalar]:
+        imshow_before_after(wf, wf, fun)
+
 if __name__ == "__main__":
     test_imshow_stokes_vector()
     test_imshow_jones_vector()
     test_imshow_real_imaginary()
     test_imshow_amplitude_and_phase()
     test_deduce_polarization_from_array()
+    test_imshow_before_after()
