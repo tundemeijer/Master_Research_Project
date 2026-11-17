@@ -349,15 +349,19 @@ def _imshow_amplitude_and_phase_field(field, title="", filename="", show=True,
     '''
     Plot amplitude and phase of an electric field, given as an OldStyleField object
     '''
-    polarized, _partially_polarized, shaped = deduce_polarization_from_array(field)
-    if polarized:
+    polarized, partially_polarized, shaped = deduce_polarization_from_array(field)
+    if partially_polarized:
         raise NotImplementedError (
-            "Deze werkt vooralsnog alleen voor niet-gepolariseerde velden"
+            "Deze werkt vooralsnog alleen voor niet-gepolariseerde en volledig gepolariseerde velden"
         )
     if shaped:
         raise NotImplementedError(
             "Input Field should not be shaped"
         )
+    if polarized:
+        warnings.warn("Calling _imshow_amplitude_and_phase_wavefront() instead")
+        return _imshow_amplitude_and_phase_wavefront(hc.Wavefront(field), title, filename, show, vminI, vmaxI, vmaxp)
+
 
     ncols = 2
     fig, axes = plt.subplots(ncols=ncols, layout='compressed',figsize=(4*ncols,4))
