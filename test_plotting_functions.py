@@ -142,9 +142,9 @@ def test_imshow_real_imaginary():
 
 def test_imshow_amplitude_and_phase():
     # Test imshow_amplitude_and_phase_wavefront():
-    # imshow_amplitude_and_phase(wf_scalar, "Scalar Wavefront") # runs
-    # imshow_amplitude_and_phase(wf_pol, "Fully polarized Wavefront") # runs
-    # imshow_amplitude_and_phase(wf_parpol, "Partially polarized Wavefront") # runs maar geen idee of het klopt
+    imshow_amplitude_and_phase(wf_scalar, "Scalar Wavefront") # runs
+    imshow_amplitude_and_phase(wf_pol, "Fully polarized Wavefront") # runs
+    imshow_amplitude_and_phase(wf_parpol, "Partially polarized Wavefront") # runs maar geen idee of het klopt
 
     # Test imshow_amplitude_and_phase_field()
     imshow_amplitude_and_phase(field_scalar, "Scalar Field") # runs
@@ -177,8 +177,8 @@ def test_imshow_amplitude_and_phase():
 
 
 if __name__ == "__main__":
-    # test_imshow_stokes_vector()
-    # test_imshow_jones_vector()
-    # test_imshow_real_imaginary()
+    test_imshow_stokes_vector()
+    test_imshow_jones_vector()
+    test_imshow_real_imaginary()
     test_imshow_amplitude_and_phase()
-    # test_deduce_polarization_from_array()
+    test_deduce_polarization_from_array()
