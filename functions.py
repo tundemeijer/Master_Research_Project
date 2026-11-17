@@ -62,7 +62,7 @@ def wrap_phase(arr):
     arr += mask2*2*np.pi
     return arr
 
-def referencewavefront(dpm, polarized=False, shape="circle"):
+def referencewavefront(dpm, shape="circle"):
     # Make a flat wavefront
     if shape=="circle":
         aperture = dpm.aperture
@@ -72,7 +72,7 @@ def referencewavefront(dpm, polarized=False, shape="circle"):
     else:
         raise ValueError ( f"shape should be either \'circle\' or \'rectangle\', not {shape}" )
     input_field = aperture
-    if polarized:
+    if dpm.__class__.__name__ == "PolarizationDPM":
         input_field = [aperture, aperture]
     wf_reference = hc.Wavefront(hc.Field(input_field, dpm.pupil_grid), dpm.wavelength)
     return wf_reference
@@ -131,11 +131,12 @@ def img_to_arr(filename, dims):
     arr = np.flip(np.mean(np.asarray(img.split()), axis=0), axis=0)
     return arr.flatten()/255
 
-def letterwavefront(dpm, polarized=True, type="RI", size="klein"):
+def letterwavefront(dpm, type="RI", size="klein"):
     '''
     RI = real and imaginary
     APh = amplitude and phase
     '''
+    polarized = (dpm.__class__.__name__ == "PolarizationDPM")
     if polarized:
         if type == "RI":
             Rx = img_to_arr(f'letters/Rx-{size}.png', dpm.pupil_grid.dims)

@@ -110,10 +110,11 @@ def imshow_waveplate_effect(wavefront_in, waveplate):
     plt.show()
 
 
-def imshow_stokes_vector(wavefront, title="", filename="", show=True, fig=None, ax=None):
+def imshow_stokes_vector(wavefront, title="", filename="", show=True, fig=None, ax=None, vmin=None, vmax=None):
     '''
     In:
         wavefront : any Wavefront object, polarized or not
+        vmin and vmax don't do anything
     '''
     if not wavefront.__class__.__name__ == "Wavefront":
         raise TypeError(
@@ -574,9 +575,9 @@ def imshow_real_imaginary(field, title="", filename="", show=True, fig=None, ax=
 
 
 
-def imshow_before_after(before, after, fun=imshow_amplitude_and_phase, title="", filename="", vminI=None, vmaxI=None, vmaxp=None):
+def imshow_before_after(before, after, fun=imshow_amplitude_and_phase, title="", filename="", vmin=None, vmax=None, vmaxp=None):
     '''
-    TODO: make sure vmin/vmax get forwarded correctly
+    TODO: calculate vmin/vmax from data while having them the same for both wavefronts
     '''
     if before.__class__.__name__ == "Wavefront":
         polarized1, partially_polarized1 = before.is_polarized, before.is_partially_polarized
@@ -604,8 +605,14 @@ def imshow_before_after(before, after, fun=imshow_amplitude_and_phase, title="",
     else:
         axes1 = axes[:2]
         axes2 = axes[2:]
-    fun(before, fig=fig, ax=axes1)
-    fun(after, fig=fig, ax=axes2)
+    
+    if fun == imshow_amplitude_and_phase:
+        fun(before, fig=fig, ax=axes1, vminI=vmin, vmaxI=vmax, vmaxp=vmaxp)
+        fun(after, fig=fig, ax=axes2, vminI=vmin, vmaxI=vmax, vmaxp=vmaxp)
+    else:
+        fun(before, fig=fig, ax=axes1, vmin=vmin, vmax=vmax)
+        fun(after, fig=fig, ax=axes2, vmin=vmin, vmax=vmax)
+
 
     plt.suptitle(title)
     if filename:

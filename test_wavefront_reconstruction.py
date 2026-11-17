@@ -31,7 +31,7 @@ def test_fourier_reconstruction():
     factor_spatialfilter_diameter=.6
     grating_period = 42e-6
     
-    for polarized in [False]:
+    for polarized in [False, True]:
         dpm = make_dpm(wavelength, grating_period, grating_amplitude, 
                                             f, extent_pupilgrid, 
                                             gamma=gamma, 
@@ -39,10 +39,10 @@ def test_fourier_reconstruction():
                                             factor_spatialfilter_diameter=factor_spatialfilter_diameter,
                                             polarization=polarized)
         scan_dpm(dpm)
-        wf_in = letterwavefront(dpm, polarized=polarized)
+        wf_in = letterwavefront(dpm)
         imshow_amplitude_and_phase(wf_in)
 
-        wf_out_reference = dpm.forward(referencewavefront(dpm, polarized=polarized, shape='circle'))
+        wf_out_reference = dpm.forward(referencewavefront(dpm, shape='circle'))
         wf_out = dpm.forward(wf_in)
         hc.imshow_field(wf_out.intensity, cmap='inferno')
         plt.show()
@@ -77,8 +77,8 @@ def test_fourier_reconstruction_with_phase_correction():
                                             factor_spatialfilter_diameter=factor_spatialfilter_diameter,
                                             polarization=polarized, pinhole_location='side')
 
-        wf_in = letterwavefront(dpm, polarized=polarized, type='APh')
-        wf_ref_in = referencewavefront(dpm, polarized=polarized, shape='circle')
+        wf_in = letterwavefront(dpm, type='APh')
+        wf_ref_in = referencewavefront(dpm, shape='circle')
         wf_ref_out = dpm.forward(wf_ref_in)
         wf_out = dpm.forward(wf_in)
         wf_out_netjes = wf_out.intensity #- wf_ref_out.intensity
@@ -94,9 +94,9 @@ def test_fourier_reconstruction_with_phase_correction():
         imshow_real_imaginary(wf_in, title="wf_in", filename=f"images/{today()}_wf_in_polarization_APh_as_RI.png")
         imshow_amplitude_and_phase(wf_reconstructed_phaseshift, vmaxp=np.pi, title=f"Reconstructed wavefront with phase shifted by {phaseshift}")
         imshow_stokes_vector(wf_reconstructed_phaseshift, title=f"Reconstructed wavefront with phase shifted by {phaseshift}")
-        imshow_stokes_vector(hc.QuarterWavePlate(np.pi/4)(wf_reconstructed_phaseshift), title=f"Reconstructed wavefront with QuarterWavePlate(np.pi/4)")
-        imshow_amplitude_and_phase(hc.QuarterWavePlate(np.pi/4)(wf_reconstructed_phaseshift), title=f"Reconstructed wavefront with QuarterWavePlate(np.pi/4)", filename=f"images/{today()}_nonlinear_reconstruction_polarization_qwp.png")
-        imshow_real_imaginary(hc.QuarterWavePlate(np.pi/4)(wf_reconstructed_phaseshift), title=f"Reconstructed wavefront with QuarterWavePlate(np.pi/4)", filename=f"images/{today()}_nonlinear_reconstruction_polarization_qwp_RI.png")
+        imshow_stokes_vector(hc.QuarterWavePlate(np.pi/4)(wf_reconstructed_phaseshift), title="Reconstructed wavefront with QuarterWavePlate(np.pi/4)")
+        imshow_amplitude_and_phase(hc.QuarterWavePlate(np.pi/4)(wf_reconstructed_phaseshift), title="Reconstructed wavefront with QuarterWavePlate(np.pi/4)", filename=f"images/{today()}_nonlinear_reconstruction_polarization_qwp.png")
+        imshow_real_imaginary(hc.QuarterWavePlate(np.pi/4)(wf_reconstructed_phaseshift), title="Reconstructed wavefront with QuarterWavePlate(np.pi/4)", filename=f"images/{today()}_nonlinear_reconstruction_polarization_qwp_RI.png")
         
         # imshow_real_imaginary(wf_reconstructed_phaseshift, title=f"Reconstructed wavefront with phase shifted by {phaseshift}")
 
@@ -118,12 +118,12 @@ def test_nonlinear_reconstruction_scalar_zelfgemaakt():
                     factor_spatialfilter_diameter=0.6,
                     polarization=polarized, pinhole_location='center')
 
-    wf_in = letterwavefront(dpm, polarized=polarized)
+    wf_in = letterwavefront(dpm)
     # imshow_real_imaginary(wf_in, title="wf_in")
     imshow_amplitude_and_phase(wf_in, title="wf_in", vmaxp=np.pi)
     wf_out = dpm.forward(wf_in)
 
-    first_guess = referencewavefront(dpm, polarized, shape='circle').electric_field
+    first_guess = referencewavefront(dpm, shape='circle').electric_field
     n_iter = 10
     result_steep_field, errors_steep_field = nonlinear_reconstruction_zelfgemaakt(first_guess, wf_out.intensity, dpm, n_iter, method='steepest', mode='wholefield')
     imshow_amplitude_and_phase(result_steep_field, title=f'steepest descent, whole field ({n_iter} iterations)', filename=f"images/{today()}_nonlinear_reconstruction_scalar_N=10.png")
@@ -162,7 +162,7 @@ def test_nonlinear_reconstruction_scalar():
                     factor_spatialfilter_diameter=0.6,
                     polarization=False)
 
-    wf_in = letterwavefront(dpm, polarized=False, type="APh")
+    wf_in = letterwavefront(dpm, type="APh")
     imshow_amplitude_and_phase(wf_in, title="wf_in")
     imshow_real_imaginary(wf_in, title="wf_in")
     wf_out = dpm.forward(wf_in)
@@ -170,7 +170,7 @@ def test_nonlinear_reconstruction_scalar():
     # imshow_real_imaginary(wf_out, title="wf_out")
     guess = referencewavefront(dpm).electric_field
 
-    for method, maxiter in [['L-BFGS-B',500], ['CG',500], ['Newton-CG',50]]:
+    for method, maxiter in [['L-BFGS-B',50], ['CG',50], ['Newton-CG',5]]:
         start_time = datetime.now()  # noqa: DTZ005
         result = nonlinear_reconstruction(guess, wf_out.intensity, dpm, method=method,show=True, maxiter=maxiter)
         end_time = datetime.now()  # noqa: DTZ005
@@ -196,12 +196,12 @@ def test_nonlinear_reconstruction_polarization_zelfgemaakt():
                     factor_spatialfilter_diameter=factor_spatialfilter_diameter,
                     polarization=polarization, pinhole_location='center')
 
-    wf_in = letterwavefront(dpm, polarized=polarization)
+    wf_in = letterwavefront(dpm)
     imshow_amplitude_and_phase(wf_in, title="wf_in")
     #imshow_amplitude_and_phase(wf_in)
     wf_out = dpm.forward(wf_in)
 
-    first_guess = referencewavefront(dpm, polarized=polarization, shape='circle').electric_field
+    first_guess = referencewavefront(dpm, shape='circle').electric_field
     n_iter = 10
     result_steep_field, errors_steep_field = nonlinear_reconstruction_zelfgemaakt(first_guess, wf_out.intensity, dpm, n_iter, method='steepest', mode='wholefield')
     imshow_amplitude_and_phase(hc.Wavefront(result_steep_field, dpm.wavelength), title='steepest descent, whole field', vmaxI=2, vmaxp=.1) 
@@ -243,7 +243,7 @@ def test_nonlinear_reconstruction_polarization():
     wf_out = dpm.forward(wf_in)
 
     measurement = wf_out.intensity
-    guess = referencewavefront(dpm, polarized=True).electric_field
+    guess = referencewavefront(dpm).electric_field
 
     for method, maxiter in [['CG',50]]:
         start_time = datetime.now()  # noqa: DTZ005

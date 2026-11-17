@@ -175,9 +175,11 @@ def _nonlinear_reconstruction_scalar(initial_guess, measurement, dpm, method='Ne
         dEout = 2 * dI * Eout # Gradient of output electric field
         dEin = dpm.backward(hc.Wavefront(dEout, dpm.wavelength)).electric_field # Gradient of input electric field
         return complex_to_real(dEin * ref_corr)
-        
-    result = minimize(costfunction, x0=initial_guess, method=method, jac=gradient, tol=tol,
-        options={'maxiter':maxiter})
+    
+    options = None
+    if maxiter:
+        options={'maxiter':maxiter}
+    result = minimize(costfunction, x0=initial_guess, method=method, jac=gradient, tol=tol, options=options)
     print(result)
     return hc.Field(real_to_complex(result.x), dpm.pupil_grid)
 

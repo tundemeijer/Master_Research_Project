@@ -196,7 +196,7 @@ def make_dpm(wavelength, grating_period, grating_amplitude,
             focal_length, extent_pupilgrid: float,
             factor_spatialfilter_diameter=0.6,
             gamma=4, factor_period_pixelpitch=5.88,
-            polarization=True,
+            polarization=False,
             pinhole_location='side'
             ):
     '''

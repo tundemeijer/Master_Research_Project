@@ -14,29 +14,35 @@ extent_pupilgrid = 3000e-6
 factor_period_pixelpitch = 5.88 # aantal pixels in fourier domein, daarmee ook 'zoom'
 grating_period = 100e-6 # aantal pixels in fourier domein, maar niet de 'zoom'
 
-dpm = make_dpm(wavelength, grating_period, grating_amplitude, 
+dpm_s = make_dpm(wavelength, grating_period, grating_amplitude, 
                 f, extent_pupilgrid, 
                 gamma=gamma, 
                 factor_period_pixelpitch=factor_period_pixelpitch,
                 factor_spatialfilter_diameter=0.6, polarization=False)
 
+dpm_p = make_dpm(wavelength, grating_period, grating_amplitude, 
+                f, extent_pupilgrid, 
+                gamma=gamma, 
+                factor_period_pixelpitch=factor_period_pixelpitch,
+                factor_spatialfilter_diameter=0.6, polarization=True)
+
 # Volledig gepolariseerd wavefront
-wf_pol = letterwavefront(dpm, polarized=True)
+wf_pol = letterwavefront(dpm_p)
 field_pol = wf_pol.electric_field
 arr_pol = np.asarray(field_pol.shaped)
 
 # Ongepolariseerd wavefront
-wf_scalar = letterwavefront(dpm, polarized=False)
+wf_scalar = letterwavefront(dpm_s)
 field_scalar = wf_scalar.electric_field
 arr_scalar = np.asarray(field_scalar.shaped)
 
 # Partially polarized wavefront
 path = "letters/"
-Rx = img_to_arr(path+'Rx-groot.png', dpm.pupil_grid.dims)
-Ry = img_to_arr(path+'Ry-groot.png', dpm.pupil_grid.dims)
-Ix = img_to_arr(path+'Ix-groot.png', dpm.pupil_grid.dims)
-Iy = img_to_arr(path+'Iy-groot.png', dpm.pupil_grid.dims)
-wf_parpol = hc.Wavefront(hc.Field(dpm.aperture, dpm.pupil_grid), dpm.wavelength, input_stokes_vector=[Rx, Ix, Ry, Iy])
+Rx = img_to_arr(path+'Rx-groot.png', dpm_p.pupil_grid.dims)
+Ry = img_to_arr(path+'Ry-groot.png', dpm_p.pupil_grid.dims)
+Ix = img_to_arr(path+'Ix-groot.png', dpm_p.pupil_grid.dims)
+Iy = img_to_arr(path+'Iy-groot.png', dpm_p.pupil_grid.dims)
+wf_parpol = hc.Wavefront(hc.Field(dpm_p.aperture, dpm_p.pupil_grid), dpm_p.wavelength, input_stokes_vector=[Rx, Ix, Ry, Iy])
 field_parpol = wf_parpol.electric_field
 arr_parpol = np.asarray(field_parpol.shaped)
 
@@ -179,27 +185,27 @@ def test_imshow_amplitude_and_phase():
 def test_imshow_before_after():
     fun = imshow_stokes_vector
     for wf in [wf_scalar, wf_pol, wf_parpol]:
-        imshow_before_after(wf, wf, fun)
+        imshow_before_after(wf, wf, fun, vmin=0.1, vmax=1.2, vmaxp=np.pi)
     fun = imshow_real_imaginary
     for wf in [wf_scalar, wf_pol]:
-        imshow_before_after(wf, wf, fun)
+        imshow_before_after(wf, wf, fun, vmin=0.1, vmax=1.2, vmaxp=np.pi)
     fun = imshow_amplitude_and_phase
     for wf in [wf_scalar, wf_pol, wf_parpol]:
-        imshow_before_after(wf, wf, fun)
+        imshow_before_after(wf, wf, fun, vmin=0.1, vmax=1.2, vmaxp=np.pi)
 
     fun = imshow_real_imaginary
     for wf in [field_scalar, field_pol]:
-        imshow_before_after(wf, wf, fun)
+        imshow_before_after(wf, wf, fun, vmin=0.1, vmax=1.2, vmaxp=np.pi)
     fun = imshow_amplitude_and_phase
     for wf in [field_scalar, field_pol]:
-        imshow_before_after(wf, wf, fun)
+        imshow_before_after(wf, wf, fun, vmin=0.1, vmax=1.2, vmaxp=np.pi)
 
     fun = imshow_real_imaginary
     for wf in [arr_scalar, arr_pol]:
-        imshow_before_after(wf, wf, fun)
+        imshow_before_after(wf, wf, fun, vmin=0.1, vmax=1.2, vmaxp=np.pi)
     fun = imshow_amplitude_and_phase
     for wf in [arr_scalar]:
-        imshow_before_after(wf, wf, fun)
+        imshow_before_after(wf, wf, fun, vmin=0.1, vmax=1.2, vmaxp=np.pi)
 
 if __name__ == "__main__":
     test_imshow_stokes_vector()

@@ -24,12 +24,12 @@ def test_4f_system():
                     factor_spatialfilter_diameter=0.6,
                     polarization=False)
 
-    wf_in = letterwavefront(dpm, polarized=False, type="RI")
+    wf_in = letterwavefront(dpm, type="RI")
     imshow_real_imaginary(wf_in, title="wf_in")
     wf_out = dpm.lens2.forward(dpm.lens1.forward(wf_in))
     imshow_real_imaginary(wf_out.electric_field, title="wf_out\n4f-system")
 
-    wf_in = letterwavefront(dpm, polarized=False, type="APh")
+    wf_in = letterwavefront(dpm, type="APh")
     imshow_amplitude_and_phase(wf_in, title="wf_in")
     wf_out = dpm.lens2.forward(dpm.lens1.forward(wf_in))
     imshow_amplitude_and_phase(wf_out.electric_field, title="wf_out\n4f-system")
@@ -46,20 +46,21 @@ def test_polarizationdpm():
     factor_spatialfilter_diameter=.5
 
     dpm = make_dpm(wavelength, grating_period, grating_amplitude, 
-                                        f, extent_pupilgrid, 
-                                        gamma=gamma, 
-                                        factor_period_pixelpitch=factor_period_pixelpitch,
-                                        factor_spatialfilter_diameter=factor_spatialfilter_diameter)
+                    f, extent_pupilgrid, 
+                    gamma=gamma, 
+                    factor_period_pixelpitch=factor_period_pixelpitch,
+                    factor_spatialfilter_diameter=factor_spatialfilter_diameter, 
+                    polarization=True)
     
     # Try putting an unpolarized wavefront through the PolarizationDPM
     try:
-        dpm.forward(letterwavefront(dpm, polarized=False))
+        dpm.forward(hc.Wavefront(hc.Field(dpm.aperture, dpm.pupil_grid), dpm.wavelength))
     except TypeError:
         pass
     else:
         raise Exception ("Hé die hoorde niet goed te gaan")
     
-    wf_in = letterwavefront(dpm, polarized=True, type='APh')
+    wf_in = letterwavefront(dpm, type='APh')
     imshow_jones_vector(wf_in, title="wf_in")
     imshow_amplitude_and_phase(wf_in, title="wf_in")
 
@@ -91,13 +92,13 @@ def test_scalardpm():
     
     # Try putting a polarized wavefront through the ScalarDPM
     try:
-        dpm.forward(letterwavefront(dpm, polarized=True))
+        dpm.forward(hc.Wavefront(hc.Field([dpm.aperture, dpm.aperture], dpm.pupil_grid), dpm.wavelength))
     except TypeError:
         pass
     else:
         raise Exception ("Hé die hoorde niet goed te gaan")
 
-    wf_in = letterwavefront(dpm, polarized=False, type='APh')
+    wf_in = letterwavefront(dpm, type='APh')
     imshow_real_imaginary(wf_in, title="wf_in")
     imshow_amplitude_and_phase(wf_in, title="wf_in")
     
@@ -129,7 +130,7 @@ def test_scan_dpm():
         scan_dpm(dpm)
 
 if __name__ == "__main__":
-    # test_4f_system()
-    # test_polarizationdpm()
+    test_4f_system()
+    test_polarizationdpm()
     test_scalardpm()
-    # test_scan_dpm()
+    test_scan_dpm()
