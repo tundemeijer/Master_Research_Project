@@ -64,6 +64,9 @@ class PolarizationDPM:
         self.make_holes(hole_diameter_side, hole_diameter_center, hole_spacing)
         # These can be changed with make_holes()
 
+        # To separate the horizontal and vertical polarization
+        self.linsplit = hc.LinearPolarizingBeamSplitter(0, wavelength=self.wavelength)
+
     def make_holes(self, hole_diameter_side, hole_diameter_center, hole_spacing):
         self.center_hole_diameter = hole_diameter_center
         self.side_hole_diameter = hole_diameter_side

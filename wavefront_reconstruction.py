@@ -149,7 +149,7 @@ def _fourier_reconstruction_polarization(interferogram, diameter, offset, show=F
     return np.array([field_x, field_y])
 
 
-def nonlinear_reconstruction_scalar_zelfgemaakt(initial_guess, measurement, dpm, n_iter, method='conjugate', mode='wholefield'):
+def _nonlinear_reconstruction_scalar_zelfgemaakt(initial_guess, measurement, dpm, n_iter, method='conjugate', mode='wholefield'):
     ''' 
     Reconstruct an incoming electric field on a Diffraction Phase Microscope, using backpropagation
     Two possible methods: steepest descent, or conjugate gradient
@@ -169,7 +169,6 @@ def nonlinear_reconstruction_scalar_zelfgemaakt(initial_guess, measurement, dpm,
     guess = initial_guess
     weights = np.ones_like(measurement)
 
-    # Cost function
     def costfunction(guess):
         Eout = dpm.forward(hc.Wavefront(guess, dpm.wavelength)).electric_field
         I = np.abs(Eout)**2
@@ -182,7 +181,7 @@ def nonlinear_reconstruction_scalar_zelfgemaakt(initial_guess, measurement, dpm,
         dI = -2 * weights * (measurement - I) # Gradient of cost function
         dEout = 2 * dI * Eout # Gradient of output electric field
         dEin = dpm.backward(hc.Wavefront(dEout, dpm.wavelength)).electric_field # Gradient of input electric field
-        return dEin
+        return dEin * ref_corr
     
     errors = []
     learning_rate = 1
@@ -205,7 +204,7 @@ def nonlinear_reconstruction_scalar_zelfgemaakt(initial_guess, measurement, dpm,
         learning_rate = minimize(fun=lambda x: costfunction(guess - x * step_direction), x0=learning_rate).x  # noqa: B023
 
         if mode == 'wholefield':
-            guess = guess - (grad * learning_rate * ref_corr)
+            guess = guess - grad * learning_rate
         elif mode == 'phaseonly':
             dPh = np.imag(grad * np.conjugate(guess))
             phase = np.angle(guess) - learning_rate * dPh
@@ -213,7 +212,7 @@ def nonlinear_reconstruction_scalar_zelfgemaakt(initial_guess, measurement, dpm,
             
     return guess, errors
 
-def nonlinear_reconstruction_scalar(initial_guess, measurement, dpm, method='Newton-CG', mode='wholefield', show=True, maxiter=None):
+def _nonlinear_reconstruction_scalar(initial_guess, measurement, dpm, method='Newton-CG', mode='wholefield', show=True, maxiter=None):
     '''
     Reconstruct an incoming electric field on a Diffraction Phase Microscope, using backpropagation
     Uses scipy for minimizing the cost function
@@ -228,6 +227,10 @@ def nonlinear_reconstruction_scalar(initial_guess, measurement, dpm, method='New
         errors: value of the loss function at each step
     TODO: add option for reconstructing only the phase
     '''
+    ref_in = referencewavefront(dpm)
+    ref_back = dpm.backward(dpm.forward(ref_in))
+    ref_corr = ref_in.electric_field / ref_back.electric_field
+
     initial_guess = complex_to_real(initial_guess)
     weights = np.ones_like(measurement)
 
@@ -245,7 +248,7 @@ def nonlinear_reconstruction_scalar(initial_guess, measurement, dpm, method='New
         dI = -2 * weights * (measurement - I) # Gradient of cost function
         dEout = 2 * dI * Eout # Gradient of output electric field
         dEin = dpm.backward(hc.Wavefront(dEout, dpm.wavelength)).electric_field # Gradient of input electric field
-        return complex_to_real(dEin)
+        return complex_to_real(dEin * ref_corr)
         
     result = minimize(costfunction, x0=initial_guess, method=method, jac=gradient, 
         options={'maxiter':maxiter})
@@ -253,7 +256,7 @@ def nonlinear_reconstruction_scalar(initial_guess, measurement, dpm, method='New
     return hc.Field(real_to_complex(result.x), dpm.pupil_grid)
 
 
-def nonlinear_reconstruction_polarization_zelfgemaakt(initial_guess, measurement, dpm, n_iter, method='conjugate', mode='wholefield', show=True):
+def _nonlinear_reconstruction_polarization_zelfgemaakt(initial_guess, measurement, dpm, n_iter, method='conjugate', mode='wholefield', show=True):
     '''
     Reconstruct an incoming electric field on a Diffraction Phase Microscope, using backpropagation
     Two possible methods: steepest descent, or conjugate gradient
@@ -267,6 +270,10 @@ def nonlinear_reconstruction_polarization_zelfgemaakt(initial_guess, measurement
         guess: Field
         errors: value of the loss function at each step
     '''
+    ref_in = referencewavefront(dpm, polarized=True)
+    ref_back = dpm.backward(dpm.forward(ref_in))
+    ref_corr = ref_in.electric_field / ref_back.electric_field
+
     guess = jones_to_real(initial_guess)
     weights = np.ones_like(measurement)
 
@@ -284,7 +291,7 @@ def nonlinear_reconstruction_polarization_zelfgemaakt(initial_guess, measurement
         dI = -2 * weights * (measurement - I) # Gradient of cost function
         dEout = 2 * dI * Eout # Gradient of output electric field
         dEin = dpm.backward(hc.Wavefront(dEout, dpm.wavelength)).electric_field # Gradient of input electric field
-        return jones_to_real(dEin)
+        return jones_to_real(dEin * ref_corr)
 
     errors = []
     learning_rate = 1
@@ -316,7 +323,7 @@ def nonlinear_reconstruction_polarization_zelfgemaakt(initial_guess, measurement
     guess = hc.Field(real_to_jones(guess), dpm.pupil_grid)
     return guess, errors
 
-def nonlinear_reconstruction_polarization(initial_guess, measurement, dpm, method='Newton-CG', mode='wholefield', show=True, maxiter=None):
+def _nonlinear_reconstruction_polarization(initial_guess, measurement, dpm, method='Newton-CG', mode='wholefield', show=True, maxiter=None):
     '''
     Reconstruct an incoming electric field on a Diffraction Phase Microscope, using backpropagation
     Uses scipy for minimizing the cost function
@@ -358,13 +365,13 @@ def nonlinear_reconstruction_polarization(initial_guess, measurement, dpm, metho
 
 def nonlinear_reconstruction_zelfgemaakt(initial_guess, measurement, dpm, n_iter, method='conjugate', mode='wholefield', show=True):
     if dpm.__class__.__name__ == "PolarizationDPM":
-        return nonlinear_reconstruction_polarization_zelfgemaakt(initial_guess, measurement, dpm, n_iter, method, mode)
+        return _nonlinear_reconstruction_polarization_zelfgemaakt(initial_guess, measurement, dpm, n_iter, method, mode)
     if dpm.__class__.__name__ == "ScalarDPM":
-        return nonlinear_reconstruction_scalar_zelfgemaakt(initial_guess, measurement, dpm, n_iter, method, mode)
+        return _nonlinear_reconstruction_scalar_zelfgemaakt(initial_guess, measurement, dpm, n_iter, method, mode)
 
     
 def nonlinear_reconstruction(initial_guess, measurement, dpm, method='Newton-CG', mode='wholefield', show=True, maxiter=None):
     if dpm.__class__.__name__ == "PolarizationDPM":
-        return nonlinear_reconstruction_polarization_zelfgemaakt(initial_guess, measurement, dpm, method, mode, show, maxiter)
+        return _nonlinear_reconstruction_polarization(initial_guess, measurement, dpm, method, mode, show, maxiter)
     if dpm.__class__.__name__ == "ScalarDPM":
-        return nonlinear_reconstruction_scalar_zelfgemaakt(initial_guess, measurement, dpm, method, mode, show, maxiter)
+        return _nonlinear_reconstruction_scalar(initial_guess, measurement, dpm, method, mode, show, maxiter)
