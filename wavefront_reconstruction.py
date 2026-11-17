@@ -14,13 +14,17 @@ from functions import (
 )
 
 
-def fourier_reconstruction(interferogram, diameter, offset, polarization=False, show=False):
+def fourier_reconstruction(interferogram, dpm, show=False):
     '''
     In:
         interferogram  --  Field or numpy array
         diameter  --  integer, size of the sidelobe
         offset  --  integer, distance from the center to the sidelobe
     '''
+    offset = (dpm.pupil_grid.delta*dpm.pupil_grid.dims)[0] / dpm.grating.period
+    diameter = offset * max(dpm.center_hole_diameter / dpm.hole_spacing, dpm.side_hole_diameter / dpm.hole_spacing)
+    polarization = (dpm.__class__.__name__ == "PolarizationDPM")
+    
     F = np.fft.fftshift(np.fft.fft2(np.fft.ifftshift(interferogram)))
     
     mask_y = np.asarray(hc.evaluate_supersampled(hc.make_circular_aperture(diameter, [0, offset]),
@@ -59,18 +63,16 @@ def fourier_reconstruction(interferogram, diameter, offset, polarization=False, 
         return np.array([field_x, field_y])
     return field_y
 
-def fourier_reconstruction_with_phase_correction(interferogram, reference, diameter, offset, polarized, phaseshift=0, show=False):
+def fourier_reconstruction_with_phase_correction(interferogram, reference, dpm, phaseshift=0, show=False):
     '''
     In: 
         interferogram -- science image (Field or ndarray)
         reference -- interferogram from a flat wavefront (Field or ndarray)
     '''
     reconstructed = fourier_reconstruction(np.asarray(interferogram), 
-                                        diameter, offset, 
-                                        polarization=polarized, show=False)
+                                        dpm, show=False)
     ref_reconstructed = fourier_reconstruction(np.asarray(reference), 
-                                        diameter, offset, 
-                                        polarization=polarized, show=False)
+                                        dpm, show=False)
     phasediff = wrap_phase(np.angle(reconstructed) - np.angle(ref_reconstructed))
     return np.abs(reconstructed) * np.exp(1j*(phasediff+phaseshift))
 

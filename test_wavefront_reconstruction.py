@@ -50,8 +50,7 @@ def test_fourier_reconstruction():
         offset = (dpm.pupil_grid.delta*dpm.pupil_grid.dims)[0] / dpm.grating.period
         diameter = offset * max(dpm.center_hole_diameter / dpm.hole_spacing, dpm.side_hole_diameter / dpm.hole_spacing)
         werkt = fourier_reconstruction(np.asarray(wf_out_netjes.shaped), 
-                                            diameter, offset, 
-                                            polarization=polarized, show=True)
+                                            dpm, show=True)
         
         werkt = hc.Wavefront(hc.Field(werkt, dpm.pupil_grid), dpm.wavelength)
         # imshow_real_imaginary(wf_in, title="wf_in")
@@ -83,15 +82,13 @@ def test_fourier_reconstruction_with_phase_correction():
         wf_out = dpm.forward(wf_in)
         wf_out_netjes = wf_out.intensity #- wf_ref_out.intensity
 
-        offset = (dpm.pupil_grid.delta*dpm.pupil_grid.dims)[0] / dpm.grating.period
         phaseshift = 0
-        field = fourier_reconstruction_with_phase_correction(wf_out_netjes.shaped, wf_ref_out.intensity.shaped, offset*factor_spatialfilter_diameter, offset, polarized)
+        field = fourier_reconstruction_with_phase_correction(wf_out_netjes.shaped, wf_ref_out.intensity.shaped, dpm)
         wf_reconstructed_phaseshift = hc.Wavefront(hc.Field(field, dpm.pupil_grid), dpm.wavelength)
 
         imshow_amplitude_and_phase(wf_in, title="wf_in", vmaxp=np.pi)
         imshow_stokes_vector(wf_in, "wf_in")
-        imshow_jones_vector(wf_in, "wf_in")
-        imshow_real_imaginary(wf_in, title="wf_in", filename=f"images/{today()}_wf_in_polarization_APh_as_RI.png")
+        imshow_real_imaginary(wf_in, title="wf_in")
         imshow_amplitude_and_phase(wf_reconstructed_phaseshift, vmaxp=np.pi, title=f"Reconstructed wavefront with phase shifted by {phaseshift}")
         imshow_stokes_vector(wf_reconstructed_phaseshift, title=f"Reconstructed wavefront with phase shifted by {phaseshift}")
         imshow_stokes_vector(hc.QuarterWavePlate(np.pi/4)(wf_reconstructed_phaseshift), title="Reconstructed wavefront with QuarterWavePlate(np.pi/4)")
