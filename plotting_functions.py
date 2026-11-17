@@ -479,7 +479,7 @@ def _imshow_real_imaginary_ndarray(field, title="", filename="", show=True, fig=
     polarized, partially_polarized, shaped = deduce_polarization_from_array(field)
     if partially_polarized:
         raise TypeError(
-            "Input Field must not be unpolarized or fully polarized"
+            "Input Field must be unpolarized or fully polarized"
         )
     if polarized:
         warnings.warn("Input Field must be unpolarized, calling imshow_jones_vector() instead")
@@ -524,7 +524,7 @@ def _imshow_real_imaginary_field(field, title="", filename="", show=True, fig=No
     polarized, partially_polarized, shaped = deduce_polarization_from_array(field)
     if partially_polarized:
         raise TypeError(
-            "Input Field must not be unpolarized or fully polarized"
+            "Input Field must be unpolarized or fully polarized"
         )
     if polarized:
         warnings.warn("Input Field must be unpolarized, calling imshow_jones_vector() instead")
