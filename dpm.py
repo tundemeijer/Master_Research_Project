@@ -9,22 +9,7 @@ from functions import *
 from plotting_functions import *
 from wavefront_reconstruction import *
 
-gamma = 4
-wavelength = 1e-6
-grating_amplitude = 1 # hoogte pieken en dalen in interferogram
-f = .05
-extent_pupilgrid = 3000e-6
-factor_period_pixelpitch = 5.88 # aantal pixels in fourier domein, daarmee ook 'zoom'
-factor_spatialfilter_diameter=.6
-grating_period = 42e-6
-polarized = False
-
-dpm = make_dpm(wavelength, grating_period, grating_amplitude, 
-                                    f, extent_pupilgrid, 
-                                    gamma=gamma, 
-                                    factor_period_pixelpitch=factor_period_pixelpitch,
-                                    factor_spatialfilter_diameter=factor_spatialfilter_diameter,
-                                    polarization=polarized, pinhole_location='side')
+dpm = make_dpm(polarization=False, pinhole_location='side')
 
 intensity = dpm.aperture
 phase = dpm.aperture * 2

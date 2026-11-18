@@ -156,14 +156,14 @@ def nonlinear_reconstruction_zelfgemaakt(initial_guess, measurement, dpm, n_iter
 
     def costfunction(guess):
         guess = fun_real_to_complex(guess)
-        Eout = dpm.forward(hc.Wavefront(guess, dpm.wavelength)).electric_field
+        Eout = dpm.forward(hc.Wavefront(hc.Field(guess, dpm.pupil_grid), dpm.wavelength)).electric_field
         I = np.abs(Eout)**2
         J = weights * (measurement - I)**2
         return np.sum(J)
     
     def gradient(guess):
         guess = fun_real_to_complex(guess)
-        Eout = dpm.forward(hc.Wavefront(guess, dpm.wavelength)).electric_field
+        Eout = dpm.forward(hc.Wavefront(hc.Field(guess, dpm.pupil_grid), dpm.wavelength)).electric_field
         I = np.abs(Eout)**2    
         dI = -2 * weights * (measurement - I) # Gradient of cost function
         dEout = 2 * dI * Eout # Gradient of output electric field
@@ -197,7 +197,7 @@ def nonlinear_reconstruction_zelfgemaakt(initial_guess, measurement, dpm, n_iter
             phase = np.angle(guess) - learning_rate * dPh
             guess = np.abs(guess) * np.exp(1j * phase)
             
-    return fun_real_to_complex(guess), errors
+    return hc.Field(fun_real_to_complex(guess), dpm.pupil_grid), errors
 
 def _nonlinear_reconstruction_scalar_zelfgemaakt(initial_guess, measurement, dpm, n_iter, method='conjugate', mode='wholefield'):
     ''' 

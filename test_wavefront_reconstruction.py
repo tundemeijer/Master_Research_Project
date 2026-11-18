@@ -21,23 +21,10 @@ from wavefront_reconstruction import *
 
 
 def test_fourier_reconstruction():
-    # To test fourier_reconstruction()
-    gamma = 4
-    wavelength = 1e-6
-    grating_amplitude = 1 # hoogte pieken en dalen in interferogram
-    f = .05
-    extent_pupilgrid = 3000e-6
-    factor_period_pixelpitch = 5.88 # aantal pixels in fourier domein, daarmee ook 'zoom'
-    factor_spatialfilter_diameter=.6
     grating_period = 42e-6
     
     for polarized in [False, True]:
-        dpm = make_dpm(wavelength, grating_period, grating_amplitude, 
-                                            f, extent_pupilgrid, 
-                                            gamma=gamma, 
-                                            factor_period_pixelpitch=factor_period_pixelpitch,
-                                            factor_spatialfilter_diameter=factor_spatialfilter_diameter,
-                                            polarization=polarized)
+        dpm = make_dpm(grating_period=grating_period, polarization=polarized)
         # scan_dpm(dpm)
         wf_in = letterwavefront(dpm)
         imshow_amplitude_and_phase(wf_in)
@@ -55,21 +42,8 @@ def test_fourier_reconstruction():
         imshow_amplitude_and_phase(werkt, title=f"Reconstructed wavefront using Fourier transform\ngrating_period={grating_period:.6f}")
 
 def test_fourier_reconstruction_with_phase_correction():
-    gamma = 4
-    wavelength = 1e-6
-    grating_amplitude = 1 # hoogte pieken en dalen in interferogram
-    f = .05
-    extent_pupilgrid = 3000e-6
-    factor_period_pixelpitch = 5.88 # aantal pixels in fourier domein, daarmee ook 'zoom'
-    factor_spatialfilter_diameter=.6
-    grating_period = 42e-6
     for polarized in [True]:
-        dpm = make_dpm(wavelength, grating_period, grating_amplitude, 
-                                            f, extent_pupilgrid, 
-                                            gamma=gamma, 
-                                            factor_period_pixelpitch=factor_period_pixelpitch,
-                                            factor_spatialfilter_diameter=factor_spatialfilter_diameter,
-                                            polarization=polarized, pinhole_location='side')
+        dpm = make_dpm(polarization=polarized, pinhole_location='side')
 
         wf_in = letterwavefront(dpm, type='APh')
         wf_ref_in = referencewavefront(dpm, shape='circle')
@@ -94,21 +68,8 @@ def test_fourier_reconstruction_with_phase_correction():
 
 
 def test_nonlinear_reconstruction_zelfgemaakt():
-    gamma = 4
-    wavelength = 1e-6
-    grating_amplitude = 1 # hoogte pieken en dalen in interferogram
-    f = .05
-    extent_pupilgrid = 3000e-6 
-    factor_period_pixelpitch = 5.88 # aantal pixels in fourier domein, daarmee ook 'zoom'
-    grating_period = 100e-6 # aantal pixels in fourier domein, maar niet de 'zoom'
-
     for polarized in [False, True]:
-        dpm = make_dpm(wavelength, grating_period, grating_amplitude, 
-                        f, extent_pupilgrid, 
-                        gamma=gamma, 
-                        factor_period_pixelpitch=factor_period_pixelpitch,
-                        factor_spatialfilter_diameter=0.6,
-                        polarization=polarized, pinhole_location='center')
+        dpm = make_dpm(grating_period = 100e-6, polarization=polarized, pinhole_location='center')
 
         wf_in = letterwavefront(dpm)
         # imshow_real_imaginary(wf_in, title="wf_in")
@@ -128,21 +89,8 @@ def test_nonlinear_reconstruction_zelfgemaakt():
         plt.show()
 
 def test_nonlinear_reconstruction():
-    gamma = 4
-    wavelength = 1e-6
-    grating_amplitude = 1 # hoogte pieken en dalen in interferogram
-    f = .05
-    extent_pupilgrid = 3000e-6 
-    factor_period_pixelpitch = 5.88 # aantal pixels in fourier domein, daarmee ook 'zoom'
-    grating_period = 100e-6 # aantal pixels in fourier domein, maar niet de 'zoom'
-
     for polarized in [False, True]:
-        dpm = make_dpm(wavelength, grating_period, grating_amplitude, 
-                        f, extent_pupilgrid, 
-                        gamma=gamma, 
-                        factor_period_pixelpitch=factor_period_pixelpitch,
-                        factor_spatialfilter_diameter=0.6,
-                        polarization=polarized)
+        dpm = make_dpm(grating_period = 100e-6, polarization=polarized)
 
         wf_in = letterwavefront(dpm, type="APh")
         imshow_amplitude_and_phase(wf_in, title="wf_in")
@@ -162,7 +110,7 @@ def test_nonlinear_reconstruction():
 
 
 if __name__ == "__main__":
-    # test_fourier_reconstruction()
-    # test_fourier_reconstruction_with_phase_correction()
+    test_fourier_reconstruction()
+    test_fourier_reconstruction_with_phase_correction()
     test_nonlinear_reconstruction_zelfgemaakt()
     test_nonlinear_reconstruction()

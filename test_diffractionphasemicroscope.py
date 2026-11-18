@@ -17,12 +17,7 @@ def test_4f_system():
     factor_period_pixelpitch = 5.88 # aantal pixels in fourier domein, daarmee ook 'zoom'
     grating_period = 50e-6 # aantal pixels in fourier domein, maar niet de 'zoom'
 
-    dpm = make_dpm(wavelength, grating_period, grating_amplitude, 
-                    f, extent_pupilgrid, 
-                    gamma=gamma, 
-                    factor_period_pixelpitch=factor_period_pixelpitch,
-                    factor_spatialfilter_diameter=0.6,
-                    polarization=False)
+    dpm = make_dpm()
 
     wf_in = letterwavefront(dpm, type="RI")
     imshow_real_imaginary(wf_in, title="wf_in")
@@ -45,12 +40,7 @@ def test_polarizationdpm():
     grating_period = 40e-6 # aantal pixels in fourier domein, maar niet de 'zoom'
     factor_spatialfilter_diameter=.5
 
-    dpm = make_dpm(wavelength, grating_period, grating_amplitude, 
-                    f, extent_pupilgrid, 
-                    gamma=gamma, 
-                    factor_period_pixelpitch=factor_period_pixelpitch,
-                    factor_spatialfilter_diameter=factor_spatialfilter_diameter, 
-                    polarization=True)
+    dpm = make_dpm(polarization=True)
     
     # Try putting an unpolarized wavefront through the PolarizationDPM
     try:
@@ -83,12 +73,7 @@ def test_scalardpm():
     grating_period = 20e-6 # aantal pixels in fourier domein, maar niet de 'zoom'
     factor_spatialfilter_diameter=.5
 
-    dpm = make_dpm(wavelength, grating_period, grating_amplitude, 
-                                        f, extent_pupilgrid, 
-                                        gamma=gamma, 
-                                        factor_period_pixelpitch=factor_period_pixelpitch,
-                                        factor_spatialfilter_diameter=factor_spatialfilter_diameter,
-                                        polarization=False)
+    dpm = make_dpm()
     
     # Try putting a polarized wavefront through the ScalarDPM
     try:
@@ -121,12 +106,7 @@ def test_scan_dpm():
     grating_period = 42e-6 # aantal pixels in fourier domein, maar niet de 'zoom'
 
     for polarization in [True, False]:
-        dpm = make_dpm(wavelength, grating_period, grating_amplitude, 
-                        f, extent_pupilgrid, 
-                        gamma=gamma, 
-                        factor_period_pixelpitch=factor_period_pixelpitch,
-                        factor_spatialfilter_diameter=0.6, polarization=polarization, 
-                        pinhole_location='side')
+        dpm = make_dpm(polarization=polarization, pinhole_location='side')
         scan_dpm(dpm)
 
 if __name__ == "__main__":

@@ -1,6 +1,7 @@
 #%%
 import numpy as np
 
+from diffractionphasemicroscope import make_dpm
 from functions import *
 from plotting_functions import (
     imshow_amplitude_and_phase,
@@ -53,6 +54,8 @@ def test_jones_to_real():
     real_to_jones() should come back unchanged
     TODO: This shouldn't be dependent on the existence of a dpm object
     '''
+    dpm = make_dpm(grating_period=100e-6, polarization=False)
+    
     Rx = zernike_mode_field(dpm, 7, .1)
     Ry = zernike_mode_field(dpm, 5, .2)
     Ix = zernike_mode_field(dpm, 3, .3)
@@ -62,49 +65,14 @@ def test_jones_to_real():
     assert np.sum(arr_in != arr_out) == 0
 
 
-if __name__ == '__main__':
-    from diffractionphasemicroscope import make_dpm
-
-    gamma = 4
-    wavelength = 1e-6
-    grating_amplitude = 1 # hoogte pieken en dalen in interferogram
-    f = .05
-    extent_pupilgrid = 3000e-6 
-    factor_period_pixelpitch = 5.88 # aantal pixels in fourier domein, daarmee ook 'zoom'
-    grating_period = 100e-6 # aantal pixels in fourier domein, maar niet de 'zoom'
-
-    dpm = make_dpm(wavelength, grating_period, grating_amplitude, 
-                    f, extent_pupilgrid, 
-                    gamma=gamma, 
-                    factor_period_pixelpitch=factor_period_pixelpitch,
-                    factor_spatialfilter_diameter=0.6)
-
 def test_letterwavefront():
-    from diffractionphasemicroscope import make_dpm
-
-    gamma = 4
-    wavelength = 1e-6
-    grating_amplitude = 1 # hoogte pieken en dalen in interferogram
-    f = .05
-    extent_pupilgrid = 3000e-6 
-    factor_period_pixelpitch = 5.88 # aantal pixels in fourier domein, daarmee ook 'zoom'
-    grating_period = 100e-6 # aantal pixels in fourier domein, maar niet de 'zoom'
-    
-    dpm = make_dpm(wavelength, grating_period, grating_amplitude, 
-                    f, extent_pupilgrid, 
-                    gamma=gamma, 
-                    factor_period_pixelpitch=factor_period_pixelpitch,
-                    factor_spatialfilter_diameter=0.6, polarization=False)
+    dpm = make_dpm(grating_period=100e-6, polarization=False)
     
     wf = letterwavefront(dpm, type="APh")
     imshow_amplitude_and_phase(wf)
     imshow_real_imaginary(wf)
 
-    dpm = make_dpm(wavelength, grating_period, grating_amplitude, 
-                    f, extent_pupilgrid, 
-                    gamma=gamma, 
-                    factor_period_pixelpitch=factor_period_pixelpitch,
-                    factor_spatialfilter_diameter=0.6, polarization=True)
+    dpm = make_dpm(grating_period=100e-6, polarization=True)
 
     wf = letterwavefront(dpm, type="APh")
     imshow_amplitude_and_phase(wf)

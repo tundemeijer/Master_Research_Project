@@ -193,8 +193,8 @@ class ScalarDPM:
         return wf_in
 
 
-def make_dpm(wavelength, grating_period, grating_amplitude, 
-            focal_length, extent_pupilgrid: float,
+def make_dpm(wavelength=1e-6, grating_period=42e-6, grating_amplitude=1, 
+            focal_length=.05, extent_pupilgrid=3000e-6,
             factor_spatialfilter_diameter=0.6,
             gamma=4, factor_period_pixelpitch=5.88,
             polarization=False,
