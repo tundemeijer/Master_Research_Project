@@ -5,6 +5,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib import gridspec
 
+from functions import is_dpm_polarized
 from plotting_functions import (
     get_suptitle_filename,
 )
@@ -280,7 +281,7 @@ def scan_dpm(dpm, show=True, save=False):
         dpm     ScalarDPM or PolarizationDPM object
     '''
 
-    if dpm.__class__.__name__ == "PolarizationDPM":
+    if is_dpm_polarized(dpm):
         # Input wavefront
         wf_in = hc.Wavefront(hc.Field([dpm.aperture,dpm.aperture], dpm.pupil_grid), dpm.wavelength)
         # Through the grating
@@ -288,8 +289,7 @@ def scan_dpm(dpm, show=True, save=False):
         after_grating_L = dpm.grating_L.forward(wf_in_L)
         after_grating_R = dpm.grating_R.forward(wf_in_R)
         after_grating = hc.Wavefront(after_grating_L.electric_field + after_grating_R.electric_field, dpm.wavelength)
-        
-    elif dpm.__class__.__name__ == "ScalarDPM":
+    else:
         # Input wavefront
         wf_in = hc.Wavefront(hc.Field(dpm.aperture, dpm.pupil_grid), dpm.wavelength)
         # Through the grating

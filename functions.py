@@ -62,6 +62,14 @@ def wrap_phase(arr):
     arr += mask2*2*np.pi
     return arr
 
+def is_dpm_polarized(dpm):
+    if dpm.__class__.__name__ == "PolarizationDPM":
+        return True
+    elif (dpm.__class__.__name__ == "ScalarDPM"):
+        return False
+    else:
+        raise ValueError ( "Unable to tell whether this DPM is polarized" )
+
 def referencewavefront(dpm, shape="circle"):
     # Make a flat wavefront
     if shape=="circle":
@@ -72,7 +80,7 @@ def referencewavefront(dpm, shape="circle"):
     else:
         raise ValueError ( f"shape should be either \'circle\' or \'rectangle\', not {shape}" )
     input_field = aperture
-    if dpm.__class__.__name__ == "PolarizationDPM":
+    if is_dpm_polarized(dpm):
         input_field = [aperture, aperture]
     wf_reference = hc.Wavefront(hc.Field(input_field, dpm.pupil_grid), dpm.wavelength)
     return wf_reference
@@ -136,7 +144,7 @@ def letterwavefront(dpm, type="RI", size="klein"):
     RI = real and imaginary
     APh = amplitude and phase
     '''
-    polarized = (dpm.__class__.__name__ == "PolarizationDPM")
+    polarized = is_dpm_polarized()
     if polarized:
         if type == "RI":
             Rx = img_to_arr(f'letters/Rx-{size}.png', dpm.pupil_grid.dims)

@@ -6,6 +6,7 @@ from tqdm import tqdm
 
 from functions import (
     complex_to_real,
+    is_dpm_polarized,
     jones_to_real,
     real_to_complex,
     real_to_jones,
@@ -23,7 +24,7 @@ def fourier_reconstruction(interferogram, dpm, show=False):
     '''
     offset = (dpm.pupil_grid.delta*dpm.pupil_grid.dims)[0] / dpm.grating.period
     diameter = offset * max(dpm.center_hole_diameter / dpm.hole_spacing, dpm.side_hole_diameter / dpm.hole_spacing)
-    polarization = (dpm.__class__.__name__ == "PolarizationDPM")
+    polarization = is_dpm_polarized(dpm)
     
     F = np.fft.fftshift(np.fft.fft2(np.fft.ifftshift(interferogram)))
     
@@ -294,14 +295,14 @@ def _nonlinear_reconstruction_polarization(initial_guess, measurement, dpm, meth
     return hc.Field(real_to_jones(result.x), dpm.pupil_grid)
 
 def nonlinear_reconstruction_zelfgemaakt(initial_guess, measurement, dpm, n_iter, method='conjugate', mode='wholefield', show=True):
-    if dpm.__class__.__name__ == "PolarizationDPM":
+    if is_dpm_polarized(dpm):
         return _nonlinear_reconstruction_polarization_zelfgemaakt(initial_guess, measurement, dpm, n_iter, method, mode)
-    if dpm.__class__.__name__ == "ScalarDPM":
+    else:
         return _nonlinear_reconstruction_scalar_zelfgemaakt(initial_guess, measurement, dpm, n_iter, method, mode)
 
     
 def nonlinear_reconstruction(initial_guess, measurement, dpm, method='Newton-CG', mode='wholefield', show=True, maxiter=None, tol=None):
-    if dpm.__class__.__name__ == "PolarizationDPM":
+    if is_dpm_polarized(dpm):
         return _nonlinear_reconstruction_polarization(initial_guess, measurement, dpm, method, mode, show, maxiter, tol)
-    if dpm.__class__.__name__ == "ScalarDPM":
+    else:
         return _nonlinear_reconstruction_scalar(initial_guess, measurement, dpm, method, mode, show, maxiter, tol)
