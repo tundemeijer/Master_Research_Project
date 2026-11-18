@@ -244,34 +244,6 @@ def make_dpm(wavelength, grating_period, grating_amplitude,
                             hole_diameter_side, hole_diameter_center, 
                             hole_spacing, wavelength)
     return dpm
-    
-def _make_scalar_dpm(wavelength, grating_period, grating_amplitude, 
-            focal_length, extent_pupilgrid: float,
-            factor_spatialfilter_diameter=0.6,
-            gamma=4, factor_period_pixelpitch=5.88,
-            pinhole_location='center'
-            ):
-    warnings.warn ( "Please call make_dpm() directly, not via make_scalar_dpm()" )
-    return make_dpm(wavelength, grating_period, grating_amplitude, 
-            focal_length, extent_pupilgrid,
-            factor_spatialfilter_diameter,
-            gamma, factor_period_pixelpitch, polarization=False, 
-            pinhole_location=pinhole_location
-            )
-
-def _make_polarization_dpm(wavelength, grating_period, grating_amplitude, 
-            focal_length, extent_pupilgrid: float,
-            factor_spatialfilter_diameter=0.6,
-            gamma=4, factor_period_pixelpitch=5.88,
-            pinhole_location='center'
-            ):
-    raise Warning ( "Please call make_dpm() directly, not via make_polarization_dpm()" )
-    return make_dpm(wavelength, grating_period, grating_amplitude, 
-            focal_length, extent_pupilgrid,
-            factor_spatialfilter_diameter,
-            gamma, factor_period_pixelpitch, polarization=True,
-            pinhole_location=pinhole_location
-            )
 
 
 def scan_dpm(dpm, show=True, save=False):
@@ -280,7 +252,6 @@ def scan_dpm(dpm, show=True, save=False):
     In:
         dpm     ScalarDPM or PolarizationDPM object
     '''
-
     if is_dpm_polarized(dpm):
         # Input wavefront
         wf_in = hc.Wavefront(hc.Field([dpm.aperture,dpm.aperture], dpm.pupil_grid), dpm.wavelength)

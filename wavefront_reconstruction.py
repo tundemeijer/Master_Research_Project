@@ -294,12 +294,12 @@ def _nonlinear_reconstruction_polarization(initial_guess, measurement, dpm, meth
     print(result)
     return hc.Field(real_to_jones(result.x), dpm.pupil_grid)
 
+
 def nonlinear_reconstruction_zelfgemaakt(initial_guess, measurement, dpm, n_iter, method='conjugate', mode='wholefield', show=True):
     if is_dpm_polarized(dpm):
         return _nonlinear_reconstruction_polarization_zelfgemaakt(initial_guess, measurement, dpm, n_iter, method, mode)
     else:
         return _nonlinear_reconstruction_scalar_zelfgemaakt(initial_guess, measurement, dpm, n_iter, method, mode)
-
     
 def nonlinear_reconstruction(initial_guess, measurement, dpm, method='Newton-CG', mode='wholefield', show=True, maxiter=None, tol=None):
     if is_dpm_polarized(dpm):

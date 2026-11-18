@@ -55,7 +55,6 @@ def deduce_polarization_from_array(arr):
     return polarized, partially_polarized, shaped
 
 
-
 def imshow_waveplate_effect(wavefront_in, waveplate):
     '''
     Show the effect that a waveplate has on the Stokes vector of an incoming wavefront.
@@ -151,62 +150,6 @@ def imshow_stokes_vector(wavefront, title="", filename="", show=True, fig=None, 
         plt.show()
     plt.show()
 
-
-def _imshow_jones_vector_ndarray(field, title="", filename="", show=True, fig=None, ax=None,
-                        vmin=None, vmax=None):
-    '''
-    field : must be fully polarized
-    '''
-    polarized, partially_polarized, shaped = deduce_polarization_from_array(field)
-    if (polarized, partially_polarized) != (True, False):
-        raise TypeError(
-            "Input field must be fully polarized"
-        )
-    if not shaped:
-        raise NotImplementedError(
-            "Input field should be shaped"
-        )
-    field_x, field_y = np.flip(field, axis=1)
-    Rx = np.real(field_x)
-    Ry = np.real(field_y)
-    Ix = np.imag(field_x)
-    Iy = np.imag(field_y)
-    if not vmin:
-        vmin = np.min([Rx, Ry, Ix, Iy])
-    if not vmax:
-        vmax = np.max([Rx, Ry, Ix, Iy])
-
-    if ax is None:
-        fig, axes = plt.subplots(ncols=2, nrows=2, layout='compressed',figsize=(6,6))
-    else:
-        axes = ax
-
-    axes[0,0].set_title('Real (x)')
-    img = axes[0,0].imshow(Rx, cmap='inferno', vmin=vmin, vmax=vmax)
-    fig.colorbar(img, ax=axes[0,0])
-
-    axes[0,1].set_title('Imaginary (x)')
-    img = axes[0,1].imshow(Ix, cmap='inferno', vmin=vmin, vmax=vmax)
-    fig.colorbar(img, ax=axes[0,1])
-
-
-    axes[1,0].set_title('Real (y)')
-    img = axes[1,0].imshow(Ry, cmap='inferno', vmin=vmin, vmax=vmax)
-    fig.colorbar(img, ax=axes[1,0])
-
-    axes[1,1].set_title('Imaginary (y)')
-    img = axes[1,1].imshow(Iy, cmap='inferno', vmin=vmin, vmax=vmax)
-    fig.colorbar(img, ax=axes[1,1])
-
-    plt.suptitle(title)
-    if filename:
-        plt.savefig(filename, dpi=450)
-    if not (ax is None):
-        return fig, axes
-    if show:
-        plt.show()
-    plt.close()
-
 def _imshow_jones_vector_field(field, title="", filename="", show=True, fig=None, ax=None,
                         vmin=None, vmax=None):
     '''
@@ -258,6 +201,61 @@ def _imshow_jones_vector_field(field, title="", filename="", show=True, fig=None
 
     axes[1,1].set_title('Imaginary (y)')
     img = hc.imshow_field(Iy, cmap='inferno', vmin=vmin, vmax=vmax, ax=axes[1,1])
+    fig.colorbar(img, ax=axes[1,1])
+
+    plt.suptitle(title)
+    if filename:
+        plt.savefig(filename, dpi=450)
+    if not (ax is None):
+        return fig, axes
+    if show:
+        plt.show()
+    plt.close()
+
+def _imshow_jones_vector_ndarray(field, title="", filename="", show=True, fig=None, ax=None,
+                        vmin=None, vmax=None):
+    '''
+    field : must be fully polarized
+    '''
+    polarized, partially_polarized, shaped = deduce_polarization_from_array(field)
+    if (polarized, partially_polarized) != (True, False):
+        raise TypeError(
+            "Input field must be fully polarized"
+        )
+    if not shaped:
+        raise NotImplementedError(
+            "Input field should be shaped"
+        )
+    field_x, field_y = np.flip(field, axis=1)
+    Rx = np.real(field_x)
+    Ry = np.real(field_y)
+    Ix = np.imag(field_x)
+    Iy = np.imag(field_y)
+    if not vmin:
+        vmin = np.min([Rx, Ry, Ix, Iy])
+    if not vmax:
+        vmax = np.max([Rx, Ry, Ix, Iy])
+
+    if ax is None:
+        fig, axes = plt.subplots(ncols=2, nrows=2, layout='compressed',figsize=(6,6))
+    else:
+        axes = ax
+
+    axes[0,0].set_title('Real (x)')
+    img = axes[0,0].imshow(Rx, cmap='inferno', vmin=vmin, vmax=vmax)
+    fig.colorbar(img, ax=axes[0,0])
+
+    axes[0,1].set_title('Imaginary (x)')
+    img = axes[0,1].imshow(Ix, cmap='inferno', vmin=vmin, vmax=vmax)
+    fig.colorbar(img, ax=axes[0,1])
+
+
+    axes[1,0].set_title('Real (y)')
+    img = axes[1,0].imshow(Ry, cmap='inferno', vmin=vmin, vmax=vmax)
+    fig.colorbar(img, ax=axes[1,0])
+
+    axes[1,1].set_title('Imaginary (y)')
+    img = axes[1,1].imshow(Iy, cmap='inferno', vmin=vmin, vmax=vmax)
     fig.colorbar(img, ax=axes[1,1])
 
     plt.suptitle(title)
@@ -471,49 +469,6 @@ def imshow_amplitude_and_phase(field, title="", filename="", show=True, fig=None
             "This function does not currently support that type of input"
         )
 
-def _imshow_real_imaginary_ndarray(field, title="", filename="", show=True, fig=None, ax=None,
-                          vmin=None, vmax=None):
-    '''
-    Plot the real and imaginary parts of a complex numpy array
-    '''
-    polarized, partially_polarized, shaped = deduce_polarization_from_array(field)
-    if partially_polarized:
-        raise TypeError(
-            "Input Field must be unpolarized or fully polarized"
-        )
-    if polarized:
-        warnings.warn("Input Field must be unpolarized, calling imshow_jones_vector() instead")
-        imshow_jones_vector(field, title, filename, show, fig, ax,
-                          vmin, vmax)
-        return
-    if not shaped:
-        raise NotImplementedError(
-            "Input Field should be shaped"
-        )
-    field = np.flip(field, axis=0)
-    ncols = 2
-    if ax is None:
-        fig, axes = plt.subplots(ncols=ncols, layout='compressed',figsize=(4*ncols,4))
-    else:
-        axes = ax
-
-    axes[0].set_title('Real')
-    img = axes[0].imshow(np.real(field), cmap='inferno', vmin=vmin, vmax=vmax)
-    fig.colorbar(img, ax=axes[0])
-
-    axes[1].set_title('Imaginary')
-    img = axes[1].imshow(np.imag(field), cmap='inferno', vmin=vmin, vmax=vmax)
-    fig.colorbar(img, ax=axes[1])
-
-    plt.suptitle(title)
-    if filename:
-        plt.savefig(filename, dpi=450)
-    if not (ax is None):
-        return fig, axes
-    if show:
-        plt.show()
-    plt.close()
-
 def _imshow_real_imaginary_field(field, title="", filename="", show=True, fig=None, ax=None,
                           vmin=None, vmax=None):
     '''
@@ -558,6 +513,49 @@ def _imshow_real_imaginary_field(field, title="", filename="", show=True, fig=No
         plt.show()
     plt.close()
 
+def _imshow_real_imaginary_ndarray(field, title="", filename="", show=True, fig=None, ax=None,
+                          vmin=None, vmax=None):
+    '''
+    Plot the real and imaginary parts of a complex numpy array
+    '''
+    polarized, partially_polarized, shaped = deduce_polarization_from_array(field)
+    if partially_polarized:
+        raise TypeError(
+            "Input Field must be unpolarized or fully polarized"
+        )
+    if polarized:
+        warnings.warn("Input Field must be unpolarized, calling imshow_jones_vector() instead")
+        imshow_jones_vector(field, title, filename, show, fig, ax,
+                          vmin, vmax)
+        return
+    if not shaped:
+        raise NotImplementedError(
+            "Input Field should be shaped"
+        )
+    field = np.flip(field, axis=0)
+    ncols = 2
+    if ax is None:
+        fig, axes = plt.subplots(ncols=ncols, layout='compressed',figsize=(4*ncols,4))
+    else:
+        axes = ax
+
+    axes[0].set_title('Real')
+    img = axes[0].imshow(np.real(field), cmap='inferno', vmin=vmin, vmax=vmax)
+    fig.colorbar(img, ax=axes[0])
+
+    axes[1].set_title('Imaginary')
+    img = axes[1].imshow(np.imag(field), cmap='inferno', vmin=vmin, vmax=vmax)
+    fig.colorbar(img, ax=axes[1])
+
+    plt.suptitle(title)
+    if filename:
+        plt.savefig(filename, dpi=450)
+    if not (ax is None):
+        return fig, axes
+    if show:
+        plt.show()
+    plt.close()
+
 def imshow_real_imaginary(field, title="", filename="", show=True, fig=None, ax=None, 
                                vmin=None, vmax=None):
     '''
@@ -572,7 +570,6 @@ def imshow_real_imaginary(field, title="", filename="", show=True, fig=None, ax=
         raise NotImplementedError(
             "This function does not currently support that type of input"
         )
-
 
 
 def imshow_before_after(before, after, fun=imshow_amplitude_and_phase, title="", filename="", vmin=None, vmax=None, vmaxp=None):

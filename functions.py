@@ -70,6 +70,7 @@ def is_dpm_polarized(dpm):
     else:
         raise ValueError ( "Unable to tell whether this DPM is polarized" )
 
+
 def referencewavefront(dpm, shape="circle"):
     # Make a flat wavefront
     if shape=="circle":
@@ -98,36 +99,6 @@ def zernike_mode_field(dpm, num_modes, a):
     zernike_coefficients = np.ones(num_modes) * a
     phase = zernike_basis.transformation_matrix @ zernike_coefficients # type: ignore
     return phase.flatten()
-
-
-def deduce_polarization_from_array(arr):
-    # Partially polarized: (2, 2, N) or (2, 2, N, N)
-    shape = arr.shape
-    if (len(shape) in [3,4]) and shape[0]==2 and shape[1]==2:
-        polarized=True
-        partially_polarized=True
-        if len(shape)==4:
-            shaped=True
-        elif len(shape)==3:
-            shaped=False
-    # Fully polarized: (2, N) or (2, N, N)
-    elif (len(shape) in [2,3]) and shape[0]==2:
-        polarized=True
-        partially_polarized=False
-        if len(shape)==3:
-            shaped=True
-        elif len(shape)==2:
-            shaped=False
-    # Unpolarized: (N,) or (N, N)
-    elif len(shape) in [1,2]:
-        polarized=False
-        partially_polarized=False
-        if len(shape)==2:
-            shaped=True
-        elif len(shape)==1:
-            shaped=False
-    return polarized, partially_polarized, shaped
-
 
 def img_to_arr(filename, dims):
     '''
