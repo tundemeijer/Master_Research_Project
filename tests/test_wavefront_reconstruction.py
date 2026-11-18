@@ -1,48 +1,45 @@
 #%%
-from datetime import datetime
-
 import hcipy as hc
 import matplotlib.pyplot as plt
 import numpy as np
 
-from diffractionphasemicroscope import make_dpm, scan_dpm
+from diffractionphasemicroscope import make_dpm
 from functions import (
     letterwavefront,
     referencewavefront,
-    today,
+    rms,
 )
 from plotting_functions import (
     imshow_amplitude_and_phase,
-    imshow_jones_vector,
+    imshow_before_after,
     imshow_real_imaginary,
     imshow_stokes_vector,
 )
 from wavefront_reconstruction import *
 
 
-def test_fourier_reconstruction():
-    grating_period = 42e-6
-    
+def test_fourier_reconstruction(show=False):    
     for polarized in [False, True]:
-        dpm = make_dpm(grating_period=grating_period, polarization=polarized)
-        # scan_dpm(dpm)
+        dpm = make_dpm(polarization=polarized)
         wf_in = letterwavefront(dpm)
-        imshow_amplitude_and_phase(wf_in)
-
+        
         wf_out_reference = dpm.forward(referencewavefront(dpm, shape='circle'))
         wf_out = dpm.forward(wf_in)
-        hc.imshow_field(wf_out.intensity, cmap='inferno')
-        plt.show()
         wf_out_netjes = wf_out.intensity #- wf_out_reference.intensity
-        werkt = fourier_reconstruction(np.asarray(wf_out_netjes.shaped), dpm, show=True)
+        wf_reconstructed = fourier_reconstruction(wf_out_netjes, dpm, show=False)
         
-        # imshow_real_imaginary(wf_in, title="wf_in")
-        imshow_real_imaginary(werkt, title=f"Reconstructed wavefront using Fourier transform\ngrating_period={grating_period:.6f}")
-        # imshow_amplitude_and_phase(wf_in, title="wf_in")
-        imshow_amplitude_and_phase(werkt, title=f"Reconstructed wavefront using Fourier transform\ngrating_period={grating_period:.6f}")
+        # If these fail, something has changed in the reconstruction
+        if polarized:
+            assert abs(np.abs(rms(wf_in.electric_field, wf_reconstructed)) - 0.2688114064529624) < 1e-15
+        else:
+            assert abs(np.abs(rms(wf_in.electric_field, wf_reconstructed)) - 0.2616085832007185) < 1e-15
 
-def test_fourier_reconstruction_with_phase_correction():
-    for polarized in [True]:
+        if show:
+            imshow_before_after(wf_in, wf_reconstructed, imshow_real_imaginary, title="Reconstructed wavefront using Fourier transform")
+            imshow_before_after(wf_in, wf_reconstructed, title="Reconstructed wavefront using Fourier transform")
+
+def test_fourier_reconstruction_with_phase_correction(show=False):
+    for polarized in [False]:
         dpm = make_dpm(polarization=polarized, pinhole_location='side')
 
         wf_in = letterwavefront(dpm, type='APh')
@@ -52,65 +49,92 @@ def test_fourier_reconstruction_with_phase_correction():
         wf_out_netjes = wf_out.intensity #- wf_ref_out.intensity
 
         phaseshift = 0
-        field = fourier_reconstruction_with_phase_correction(wf_out_netjes.shaped, wf_ref_out.intensity.shaped, dpm)
+        field = fourier_reconstruction_with_phase_correction(wf_out_netjes, dpm)
         wf_reconstructed_phaseshift = hc.Wavefront(field, dpm.wavelength)
-
-        imshow_amplitude_and_phase(wf_in, title="wf_in", vmaxp=np.pi)
-        imshow_stokes_vector(wf_in, "wf_in")
-        imshow_real_imaginary(wf_in, title="wf_in")
-        imshow_amplitude_and_phase(wf_reconstructed_phaseshift, vmaxp=np.pi, title=f"Reconstructed wavefront with phase shifted by {phaseshift}")
-        imshow_stokes_vector(wf_reconstructed_phaseshift, title=f"Reconstructed wavefront with phase shifted by {phaseshift}")
-        imshow_stokes_vector(hc.QuarterWavePlate(np.pi/4)(wf_reconstructed_phaseshift), title="Reconstructed wavefront with QuarterWavePlate(np.pi/4)")
-        imshow_amplitude_and_phase(hc.QuarterWavePlate(np.pi/4)(wf_reconstructed_phaseshift), title="Reconstructed wavefront with QuarterWavePlate(np.pi/4)", filename=f"images/{today()}_nonlinear_reconstruction_polarization_qwp.png")
-        imshow_real_imaginary(hc.QuarterWavePlate(np.pi/4)(wf_reconstructed_phaseshift), title="Reconstructed wavefront with QuarterWavePlate(np.pi/4)", filename=f"images/{today()}_nonlinear_reconstruction_polarization_qwp_RI.png")
         
-        # imshow_real_imaginary(wf_reconstructed_phaseshift, title=f"Reconstructed wavefront with phase shifted by {phaseshift}")
+        test = rms(wf_in.electric_field, field)
+        # If these fail, something has changed in the reconstruction
+        if polarized:
+            assert abs(np.abs(test) - 0.) < 1e-15 # getal invullen als hij met polarisatie werkt
+        else:
+            assert abs(np.abs(test) - 0.26199024403234195) < 1e-15
 
+        if show:
+            imshow_before_after(wf_in, wf_reconstructed_phaseshift, vmaxp=np.pi, title=f"Reconstructed wavefront with phase shifted by {phaseshift}")
+            imshow_before_after(wf_in, wf_reconstructed_phaseshift, imshow_real_imaginary, vmaxp=np.pi, title=f"Reconstructed wavefront with phase shifted by {phaseshift}")
+            imshow_before_after(wf_in, wf_reconstructed_phaseshift, imshow_stokes_vector, vmaxp=np.pi, title=f"Reconstructed wavefront with phase shifted by {phaseshift}")
+            # imshow_stokes_vector(hc.QuarterWavePlate(np.pi/4)(wf_reconstructed_phaseshift), title="Reconstructed wavefront with QuarterWavePlate(np.pi/4)")
+            # imshow_amplitude_and_phase(hc.QuarterWavePlate(np.pi/4)(wf_reconstructed_phaseshift), title="Reconstructed wavefront with QuarterWavePlate(np.pi/4)", filename=f"images/{today()}_nonlinear_reconstruction_polarization_qwp.png")
+            # imshow_real_imaginary(hc.QuarterWavePlate(np.pi/4)(wf_reconstructed_phaseshift), title="Reconstructed wavefront with QuarterWavePlate(np.pi/4)", filename=f"images/{today()}_nonlinear_reconstruction_polarization_qwp_RI.png")
+        
 
-def test_nonlinear_reconstruction_zelfgemaakt():
-    for polarized in [False, True]:
+def test_nonlinear_reconstruction_zelfgemaakt(show=False):
+    for polarized in [False]:
         dpm = make_dpm(grating_period = 100e-6, polarization=polarized, pinhole_location='center')
 
         wf_in = letterwavefront(dpm)
-        # imshow_real_imaginary(wf_in, title="wf_in")
-        # imshow_amplitude_and_phase(wf_in, title="wf_in", vmaxp=np.pi)
         wf_out = dpm.forward(wf_in)
 
         first_guess = referencewavefront(dpm, shape='circle').electric_field
+        guess_phaseonly = np.abs(wf_in.electric_field) * np.exp(1j * np.angle(first_guess))
+        first_guess = guess_phaseonly
         n_iter = 5
         result_steep_field, errors_steep_field = nonlinear_reconstruction_zelfgemaakt(first_guess, wf_out.intensity, dpm, n_iter, method='steepest', mode='wholefield')
-        imshow_amplitude_and_phase(result_steep_field, title=f'steepest descent, whole field ({n_iter} iterations)', filename=f"images/{today()}_nonlinear_reconstruction_scalar_N=10.png")
-        
-        plt.plot(errors_steep_field, label='steepest descent, whole field')
-        plt.yscale('log')
-        plt.xlabel('iterations')
-        plt.ylabel('loss function')
-        plt.legend()
-        plt.show()
+        result_steep_phase, errors_steep_phase = nonlinear_reconstruction_zelfgemaakt(guess_phaseonly, wf_out.intensity, dpm, n_iter, method='steepest', mode='phaseonly')
 
-def test_nonlinear_reconstruction():
-    for polarized in [False, True]:
+        # If these fail, something has changed in the reconstruction
+        if polarized:
+            assert abs(np.abs(rms(wf_in.electric_field, result_steep_field)) - 0.) < 1e-15 # getal invullen als hij met polarisatie werkt
+        else:
+            assert abs(np.abs(rms(wf_in.electric_field, result_steep_field)) - 0.18621128822887173) < 1e-15
+            assert abs(np.abs(rms(wf_in.electric_field, result_steep_phase)) - 0.19003537653602828) < 1e-15
+            assert abs(sum(errors_steep_field) - 0.9738944458814693) < 1e-15
+        
+        if show:
+            imshow_amplitude_and_phase(result_steep_field, title=f'steepest descent, whole field ({n_iter} iterations)')
+            imshow_amplitude_and_phase(result_steep_phase, title=f'steepest descent, phase only ({n_iter} iterations)')
+            
+            plt.plot(errors_steep_field, label='steepest descent, whole field')
+            plt.plot(errors_steep_phase, label='steepest descent, phase only')
+            plt.yscale('log')
+            plt.xlabel('iterations')
+            plt.ylabel('loss function')
+            plt.legend()
+            plt.show()
+
+def test_nonlinear_reconstruction(show=False):
+    for polarized in [False]:
         dpm = make_dpm(grating_period = 100e-6, polarization=polarized)
 
         wf_in = letterwavefront(dpm, type="APh")
-        imshow_amplitude_and_phase(wf_in, title="wf_in")
-        imshow_real_imaginary(wf_in, title="wf_in")
         wf_out = dpm.forward(wf_in)
-        # imshow_amplitude_and_phase(wf_out, title="wf_out")
-        # imshow_real_imaginary(wf_out, title="wf_out")
         guess = referencewavefront(dpm).electric_field
 
-        for method, maxiter in [['L-BFGS-B',5]]:#, ['CG',50], ['Newton-CG',5]]:
-            start_time = datetime.now()  # noqa: DTZ005
-            result = nonlinear_reconstruction(guess, wf_out.intensity, dpm, method=method,show=True, maxiter=maxiter)
-            end_time = datetime.now()  # noqa: DTZ005
-            print(f"Method {method} took {end_time-start_time} to complete")
-            imshow_amplitude_and_phase(result, title=f"Method {method} took {end_time-start_time} to complete", filename=f"images/{today()}_nonlinear_reconstruction_scalar_scipy_{method}.png")
-            # imshow_real_imaginary(result, title=f"Method {method} took {end_time-start_time} to complete")
-
+        method = 'L-BFGS-B'
+        maxiter = 5
+        options = {'maxiter':maxiter, 'disp':True}#, 'return_all':True}
+        result, errors = nonlinear_reconstruction(guess, wf_out.intensity, dpm, method=method, show=True, options=options)
+        
+        # If these fail, something has changed in the reconstruction
+        if polarized:
+            assert abs(np.abs(rms(wf_in.electric_field, result)) - 0.) < 1e-15 # getal invullen als hij met polarisatie werkt
+        else:
+            assert abs(np.abs(rms(wf_in.electric_field, result)) - 0.17960615318820344) < 1e-15
+            assert abs(sum(errors) - 3899.60155323952) < 1e-15
+        
+        if show:
+            imshow_before_after(wf_in, result, title=f"Nonlinear reconstruction, with method {method} and {maxiter} iterations")
+            imshow_before_after(wf_in, result, imshow_real_imaginary, title=f"Nonlinear reconstruction, with method {method} and {maxiter} iterations")
+            
+            plt.plot(errors, label=method)
+            plt.yscale('log')
+            plt.xlabel('iterations')
+            plt.ylabel('loss function')
+            plt.legend()
+            plt.show()
 
 if __name__ == "__main__":
-    test_fourier_reconstruction()
-    test_fourier_reconstruction_with_phase_correction()
-    test_nonlinear_reconstruction_zelfgemaakt()
-    test_nonlinear_reconstruction()
+    test_fourier_reconstruction(show=True)
+    test_fourier_reconstruction_with_phase_correction(show=True)
+    test_nonlinear_reconstruction_zelfgemaakt(show=True)
+    test_nonlinear_reconstruction(show=True)

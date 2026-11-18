@@ -1,4 +1,4 @@
-import warnings
+# import warnings
 
 import hcipy as hc
 import matplotlib.pyplot as plt
@@ -377,7 +377,7 @@ def _imshow_amplitude_and_phase_field(field, title="", filename="", show=True, f
             "Input Field should not be shaped"
         )
     if polarized:
-        warnings.warn("Calling _imshow_amplitude_and_phase_wavefront() instead")
+        # warnings.warn("Calling _imshow_amplitude_and_phase_wavefront() instead")
         return _imshow_amplitude_and_phase_wavefront(hc.Wavefront(field), title, filename, show, fig, ax, vminI, vmaxI, vmaxp)
 
     ncols = 2
@@ -482,7 +482,7 @@ def _imshow_real_imaginary_field(field, title="", filename="", show=True, fig=No
             "Input Field must be unpolarized or fully polarized"
         )
     if polarized:
-        warnings.warn("Input Field must be unpolarized, calling imshow_jones_vector() instead")
+        # warnings.warn("Input Field must be unpolarized, calling imshow_jones_vector() instead")
         imshow_jones_vector(field, title, filename, show, fig, ax,
                           vmin, vmax)
         return
@@ -524,7 +524,7 @@ def _imshow_real_imaginary_ndarray(field, title="", filename="", show=True, fig=
             "Input Field must be unpolarized or fully polarized"
         )
     if polarized:
-        warnings.warn("Input Field must be unpolarized, calling imshow_jones_vector() instead")
+        # warnings.warn("Input Field must be unpolarized, calling imshow_jones_vector() instead")
         imshow_jones_vector(field, title, filename, show, fig, ax,
                           vmin, vmax)
         return

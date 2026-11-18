@@ -54,7 +54,7 @@ def test_jones_to_real():
     real_to_jones() should come back unchanged
     TODO: This shouldn't be dependent on the existence of a dpm object
     '''
-    dpm = make_dpm(grating_period=100e-6, polarization=False)
+    dpm = make_dpm(polarization=False)
     
     Rx = zernike_mode_field(dpm, 7, .1)
     Ry = zernike_mode_field(dpm, 5, .2)
@@ -65,25 +65,18 @@ def test_jones_to_real():
     assert np.sum(arr_in != arr_out) == 0
 
 
-def test_letterwavefront():
-    dpm = make_dpm(grating_period=100e-6, polarization=False)
-    
-    wf = letterwavefront(dpm, type="APh")
-    imshow_amplitude_and_phase(wf)
-    imshow_real_imaginary(wf)
-
-    dpm = make_dpm(grating_period=100e-6, polarization=True)
-
-    wf = letterwavefront(dpm, type="APh")
-    imshow_amplitude_and_phase(wf)
-    imshow_jones_vector(wf)
-
-    wf = letterwavefront(dpm, type="RI")
-    imshow_amplitude_and_phase(wf)
-    imshow_jones_vector(wf)
+def test_letterwavefront(show=False):
+    for polarization in [False, True]:
+        dpm = make_dpm(grating_period=100e-6, polarization=polarization)
+        for size in ['groot', 'klein']:
+            for type in ['APh', 'RI']:
+                wf = letterwavefront(dpm, type, size)
+                if show:
+                    imshow_amplitude_and_phase(wf, title=f"Polarization={polarization}, {type}, {size}")
+                    imshow_real_imaginary(wf, title=f"Polarization={polarization}, {type}, {size}")
 
 
 if __name__ == '__main__':
     test_complex_to_real()
     test_jones_to_real()
-    test_letterwavefront()
+    test_letterwavefront(show=True)

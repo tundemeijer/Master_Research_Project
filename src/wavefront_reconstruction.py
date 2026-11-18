@@ -1,3 +1,5 @@
+from datetime import datetime
+
 import hcipy as hc
 import matplotlib.pyplot as plt
 import numpy as np
@@ -13,20 +15,25 @@ from functions import (
     referencewavefront,
     wrap_phase,
 )
+from plotting_functions import imshow_amplitude_and_phase
 
 
 def fourier_reconstruction(interferogram, dpm, show=False):
     '''
     In:
-        interferogram  --  Field or numpy array
+        interferogram  --  Field
         diameter  --  integer, size of the sidelobe
         offset  --  integer, distance from the center to the sidelobe
+    Out: 
+        Field
     '''
+    if interferogram.__class__.__name__ != "OldStyleField":
+        raise TypeError ("interferogram must be a Field")
     offset = (dpm.pupil_grid.delta*dpm.pupil_grid.dims)[0] / dpm.grating.period
     diameter = offset * max(dpm.center_hole_diameter / dpm.hole_spacing, dpm.side_hole_diameter / dpm.hole_spacing)
     polarization = is_dpm_polarized(dpm)
     
-    F = np.fft.fftshift(np.fft.fft2(np.fft.ifftshift(interferogram)))
+    F = np.fft.fftshift(np.fft.fft2(np.fft.ifftshift(interferogram.shaped)))
     
     mask_y = np.asarray(hc.evaluate_supersampled(hc.make_circular_aperture(diameter, [0, offset]),
                                             grid=hc.make_uniform_grid(F.shape, F.shape[0]), 
@@ -52,32 +59,40 @@ def fourier_reconstruction(interferogram, dpm, show=False):
         plt.imshow(np.log10(np.abs(F)))
         plt.title("log10(fft(interferogram))")
         plt.show()
-        uitgeknipt = np.abs(F_sideband_y)
-        if polarization:
-            uitgeknipt += np.abs(F_sideband_x)
-        ncols = 1
-        _fig, ax = plt.subplots(ncols=ncols, layout='compressed',figsize=(3*ncols,3))
-        ax.imshow(np.log10(uitgeknipt))
-        plt.show()
+        # uitgeknipt = np.abs(F_sideband_y)
+        # if polarization:
+        #     uitgeknipt += np.abs(F_sideband_x)
+        # ncols = 1
+        # _fig, ax = plt.subplots(ncols=ncols, layout='compressed',figsize=(3*ncols,3))
+        # ax.imshow(np.log10(uitgeknipt))
+        # plt.show()
 
     if polarization:
         return hc.Field([field_x.flatten(), field_y.flatten()], dpm.pupil_grid)
     return hc.Field(field_y.flatten(), dpm.pupil_grid)
 
-def fourier_reconstruction_with_phase_correction(interferogram, reference, dpm, phaseshift=0, show=False):
+def fourier_reconstruction_with_phase_correction(interferogram, dpm, phaseshift=0, show=False):
     '''
     In: 
         interferogram -- science image (Field or ndarray)
         reference -- interferogram from a flat wavefront (Field or ndarray)
+    Out:
+        Field
     '''
-    reconstructed = fourier_reconstruction(np.asarray(interferogram), 
+    reference = dpm.forward(referencewavefront(dpm)).intensity
+    reconstructed = fourier_reconstruction(interferogram, 
                                         dpm, show=False)
-    ref_reconstructed = fourier_reconstruction(np.asarray(reference), 
+    ref_reconstructed = fourier_reconstruction(reference, 
                                         dpm, show=False)
     phasediff = wrap_phase(np.angle(reconstructed) - np.angle(ref_reconstructed))
-    return np.abs(reconstructed) * np.exp(1j*(phasediff+phaseshift))
+    field = np.abs(reconstructed) * np.exp(1j*(phasediff+phaseshift)) * dpm.aperture
 
-def nonlinear_reconstruction(initial_guess, measurement, dpm, method='Newton-CG', mode='wholefield', show=True, maxiter=None, tol=None):
+    for i in range(len(field)):
+        if np.abs(field[i]) == 0.:
+            field[i] = 0+0j
+    return field
+
+def nonlinear_reconstruction(initial_guess, measurement, dpm, method='Newton-CG', mode='wholefield', show=True, tol=None, options=None):
     '''
     Reconstruct an incoming electric field on a Diffraction Phase Microscope, using backpropagation
     Uses scipy for minimizing the cost function
@@ -121,12 +136,16 @@ def nonlinear_reconstruction(initial_guess, measurement, dpm, method='Newton-CG'
         dEin = dpm.backward(hc.Wavefront(dEout, dpm.wavelength)).electric_field # Gradient of input electric field
         return fun_complex_to_real(dEin * ref_corr)
     
-    options = None
-    if maxiter:
-        options={'maxiter':maxiter}
-    result = minimize(costfunction, x0=initial_guess, method=method, jac=gradient, tol=tol, options=options)
+    loss_history = []
+    def callback(intermediate_result):
+        loss_history.append(intermediate_result.fun)
+    
+    start = datetime.now()  # noqa: DTZ005
+    result = minimize(costfunction, x0=initial_guess, method=method, jac=gradient, tol=tol, options=options, callback=callback)
+    end = datetime.now()  # noqa: DTZ005
     print(result)
-    return hc.Field(fun_real_to_complex(result.x), dpm.pupil_grid)
+    print(f"Method {method} took {end-start} to complete")
+    return hc.Field(fun_real_to_complex(result.x), dpm.pupil_grid), loss_history
 
 def nonlinear_reconstruction_zelfgemaakt(initial_guess, measurement, dpm, n_iter, method='conjugate', mode='wholefield'):
     ''' 
@@ -193,9 +212,13 @@ def nonlinear_reconstruction_zelfgemaakt(initial_guess, measurement, dpm, n_iter
         if mode == 'wholefield':
             guess = guess - grad * learning_rate
         elif mode == 'phaseonly':
+            guess = real_to_complex(guess)
+            grad = real_to_complex(grad)
             dPh = np.imag(grad * np.conjugate(guess))
             phase = np.angle(guess) - learning_rate * dPh
             guess = np.abs(guess) * np.exp(1j * phase)
+            guess = complex_to_real(guess)
+        # imshow_amplitude_and_phase(hc.Field(fun_real_to_complex(guess), dpm.pupil_grid))
             
     return hc.Field(fun_real_to_complex(guess), dpm.pupil_grid), errors
 

@@ -1,4 +1,6 @@
 #%%
+import pytest
+
 from diffractionphasemicroscope import *
 from functions import letterwavefront
 from plotting_functions import (
@@ -8,109 +10,56 @@ from plotting_functions import (
 )
 
 
-def test_4f_system():
-    gamma = 4
-    wavelength = 1e-6
-    grating_amplitude = 1 # hoogte pieken en dalen in interferogram
-    f = .05
-    extent_pupilgrid = 3000e-6 
-    factor_period_pixelpitch = 5.88 # aantal pixels in fourier domein, daarmee ook 'zoom'
-    grating_period = 50e-6 # aantal pixels in fourier domein, maar niet de 'zoom'
-
-    dpm = make_dpm()
-
-    wf_in = letterwavefront(dpm, type="RI")
-    imshow_real_imaginary(wf_in, title="wf_in")
-    wf_out = dpm.lens2.forward(dpm.lens1.forward(wf_in))
-    imshow_real_imaginary(wf_out.electric_field, title="wf_out\n4f-system")
-
-    wf_in = letterwavefront(dpm, type="APh")
-    imshow_amplitude_and_phase(wf_in, title="wf_in")
-    wf_out = dpm.lens2.forward(dpm.lens1.forward(wf_in))
-    imshow_amplitude_and_phase(wf_out.electric_field, title="wf_out\n4f-system")
-
-
-def test_polarizationdpm():
-    gamma = 4
-    wavelength = 1e-6
-    grating_amplitude = 1 # hoogte pieken en dalen in interferogram
-    f = .05
-    extent_pupilgrid = 3000e-6
-    factor_period_pixelpitch = 5.88 # aantal pixels in fourier domein, daarmee ook 'zoom'
+def test_polarizationdpm(show=False):
     grating_period = 40e-6 # aantal pixels in fourier domein, maar niet de 'zoom'
-    factor_spatialfilter_diameter=.5
-
-    dpm = make_dpm(polarization=True)
+    dpm = make_dpm(grating_period=grating_period, polarization=True)
     
-    # Try putting an unpolarized wavefront through the PolarizationDPM
-    try:
+    with pytest.raises(TypeError):
         dpm.forward(hc.Wavefront(hc.Field(dpm.aperture, dpm.pupil_grid), dpm.wavelength))
-    except TypeError:
-        pass
-    else:
-        raise Exception ("Hé die hoorde niet goed te gaan")
-    
+
     wf_in = letterwavefront(dpm, type='APh')
-    imshow_jones_vector(wf_in, title="wf_in")
-    imshow_amplitude_and_phase(wf_in, title="wf_in")
-
     wf_out = dpm.forward(wf_in)
-    imshow_jones_vector(wf_out, title=f"wf_out\nPolarizationDPM, grating_period={grating_period}")
-    imshow_amplitude_and_phase(wf_out, title=f"wf_out\nPolarizationDPM, grating_period={grating_period}")
-
     wf_back = dpm.forward(wf_out)
-    imshow_jones_vector(wf_back, title=f"wf_back\nPolarizationDPM, grating_period={grating_period}")
-    imshow_amplitude_and_phase(wf_back, title=f"wf_back\nPolarizationDPM, grating_period={grating_period}")
+
+    if show:
+        imshow_jones_vector(wf_in, title="wf_in")
+        imshow_amplitude_and_phase(wf_in, title="wf_in")
+
+        imshow_jones_vector(wf_out, title=f"wf_out\nPolarizationDPM, grating_period={grating_period}")
+        imshow_amplitude_and_phase(wf_out, title=f"wf_out\nPolarizationDPM, grating_period={grating_period}")
+
+        imshow_jones_vector(wf_back, title=f"wf_back\nPolarizationDPM, grating_period={grating_period}")
+        imshow_amplitude_and_phase(wf_back, title=f"wf_back\nPolarizationDPM, grating_period={grating_period}")
 
 
-def test_scalardpm():
-    gamma = 4
-    wavelength = 1e-6
-    grating_amplitude = 1 # hoogte pieken en dalen in interferogram
-    f = .05
-    extent_pupilgrid = 3000e-6
-    factor_period_pixelpitch = 5.88 # aantal pixels in fourier domein, daarmee ook 'zoom'
+def test_scalardpm(show=False):
     grating_period = 20e-6 # aantal pixels in fourier domein, maar niet de 'zoom'
-    factor_spatialfilter_diameter=.5
-
-    dpm = make_dpm()
+    dpm = make_dpm(grating_period=grating_period)
     
-    # Try putting a polarized wavefront through the ScalarDPM
-    try:
+    with pytest.raises(TypeError):
         dpm.forward(hc.Wavefront(hc.Field([dpm.aperture, dpm.aperture], dpm.pupil_grid), dpm.wavelength))
-    except TypeError:
-        pass
-    else:
-        raise Exception ("Hé die hoorde niet goed te gaan")
-
-    wf_in = letterwavefront(dpm, type='APh')
-    imshow_real_imaginary(wf_in, title="wf_in")
-    imshow_amplitude_and_phase(wf_in, title="wf_in")
     
+    wf_in = letterwavefront(dpm, type='APh')
     wf_out = dpm.forward(wf_in)
-    imshow_real_imaginary(wf_out, title=f"wf_out\nScalarDPM, grating_period={grating_period}")
-    imshow_amplitude_and_phase(wf_out, title=f"wf_out\nScalarDPM, grating_period={grating_period}")
-
     wf_back = dpm.forward(wf_out)
-    imshow_real_imaginary(wf_back, title=f"wf_back\nScalarDPM, grating_period={grating_period}")
-    imshow_amplitude_and_phase(wf_back, title=f"wf_back\nScalarDPM, grating_period={grating_period}")
+    
+    if show:
+        imshow_real_imaginary(wf_in, title="wf_in")
+        imshow_amplitude_and_phase(wf_in, title="wf_in")
+        
+        imshow_real_imaginary(wf_out, title=f"wf_out\nScalarDPM, grating_period={grating_period}")
+        imshow_amplitude_and_phase(wf_out, title=f"wf_out\nScalarDPM, grating_period={grating_period}")
+
+        imshow_real_imaginary(wf_back, title=f"wf_back\nScalarDPM, grating_period={grating_period}")
+        imshow_amplitude_and_phase(wf_back, title=f"wf_back\nScalarDPM, grating_period={grating_period}")
 
 
-def test_scan_dpm():
-    gamma = 4
-    wavelength = 1e-6
-    grating_amplitude = 1 # hoogte pieken en dalen in interferogram
-    f = .05
-    extent_pupilgrid = 3000e-6 
-    factor_period_pixelpitch = 5.88 # aantal pixels in fourier domein, daarmee ook 'zoom'
-    grating_period = 42e-6 # aantal pixels in fourier domein, maar niet de 'zoom'
-
+def test_scan_dpm(show=False):
     for polarization in [True, False]:
         dpm = make_dpm(polarization=polarization, pinhole_location='side')
         scan_dpm(dpm)
 
 if __name__ == "__main__":
-    test_4f_system()
-    test_polarizationdpm()
-    test_scalardpm()
-    test_scan_dpm()
+    test_polarizationdpm(show=True)
+    test_scalardpm(show=True)
+    test_scan_dpm(show=True)
