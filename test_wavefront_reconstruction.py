@@ -53,7 +53,6 @@ def test_fourier_reconstruction():
         imshow_real_imaginary(werkt, title=f"Reconstructed wavefront using Fourier transform\ngrating_period={grating_period:.6f}")
         # imshow_amplitude_and_phase(wf_in, title="wf_in")
         imshow_amplitude_and_phase(werkt, title=f"Reconstructed wavefront using Fourier transform\ngrating_period={grating_period:.6f}")
-    
 
 def test_fourier_reconstruction_with_phase_correction():
     gamma = 4
@@ -94,127 +93,7 @@ def test_fourier_reconstruction_with_phase_correction():
         # imshow_real_imaginary(wf_reconstructed_phaseshift, title=f"Reconstructed wavefront with phase shifted by {phaseshift}")
 
 
-def test_nonlinear_reconstruction_scalar_zelfgemaakt():
-    gamma = 4
-    wavelength = 1e-6
-    grating_amplitude = 1 # hoogte pieken en dalen in interferogram
-    f = .05
-    extent_pupilgrid = 3000e-6 
-    factor_period_pixelpitch = 5.88 # aantal pixels in fourier domein, daarmee ook 'zoom'
-    grating_period = 42e-6 # aantal pixels in fourier domein, maar niet de 'zoom'
-
-    polarized = False
-    dpm = make_dpm(wavelength, grating_period, grating_amplitude, 
-                    f, extent_pupilgrid, 
-                    gamma=gamma, 
-                    factor_period_pixelpitch=factor_period_pixelpitch,
-                    factor_spatialfilter_diameter=0.6,
-                    polarization=polarized, pinhole_location='center')
-
-    wf_in = letterwavefront(dpm)
-    # imshow_real_imaginary(wf_in, title="wf_in")
-    imshow_amplitude_and_phase(wf_in, title="wf_in", vmaxp=np.pi)
-    wf_out = dpm.forward(wf_in)
-
-    first_guess = referencewavefront(dpm, shape='circle').electric_field
-    n_iter = 10
-    result_steep_field, errors_steep_field = nonlinear_reconstruction_zelfgemaakt(first_guess, wf_out.intensity, dpm, n_iter, method='steepest', mode='wholefield')
-    imshow_amplitude_and_phase(result_steep_field, title=f'steepest descent, whole field ({n_iter} iterations)', filename=f"images/{today()}_nonlinear_reconstruction_scalar_N=10.png")
-    # imshow_real_imaginary(result_steep_field, title='steepest descent, whole field')
-    # result_conj_field, errors_conj_field = nonlinear_reconstruction_zelfgemaakt(first_guess, wf_out.intensity, dpm, n_iter, method='conjugate', mode='wholefield')
-    # imshow_amplitude_and_phase(result_conj_field, title='conjugate gradient, whole field')
-    # result_conj_phase, errors_conj_phase = wavefront_reconstruction_zelfgemaakt(first_guess, wf_out.intensity, dpm, n_iter, method='conjugate', mode='phaseonly')
-    # imshow_real_imaginary(result_conj_phase)
-    # result_steep_phase, errors_steep_phase = wavefront_reconstruction_zelfgemaakt(first_guess, wf_out.intensity, dpm, n_iter, method='steepest', mode='phaseonly')
-    # imshow_real_imaginary(result_steep_phase)
-
-    
-    plt.plot(errors_steep_field, label='steepest descent, whole field')
-    # plt.plot(errors_conj_field, label='conjugate gradient, whole field')
-    # plt.plot(errors_steep_phase, label='steepest descent, phase only')
-    # plt.plot(errors_conj_phase, label='conjugate gradient, phase only')
-    plt.yscale('log')
-    plt.xlabel('iterations')
-    plt.ylabel('loss function')
-    plt.legend()
-    plt.show()
-
-def test_nonlinear_reconstruction_scalar():
-    gamma = 4
-    wavelength = 1e-6
-    grating_amplitude = 1 # hoogte pieken en dalen in interferogram
-    f = .05
-    extent_pupilgrid = 3000e-6 
-    factor_period_pixelpitch = 5.88 # aantal pixels in fourier domein, daarmee ook 'zoom'
-    grating_period = 42e-6 # aantal pixels in fourier domein, maar niet de 'zoom'
-
-    dpm = make_dpm(wavelength, grating_period, grating_amplitude, 
-                    f, extent_pupilgrid, 
-                    gamma=gamma, 
-                    factor_period_pixelpitch=factor_period_pixelpitch,
-                    factor_spatialfilter_diameter=0.6,
-                    polarization=False)
-
-    wf_in = letterwavefront(dpm, type="APh")
-    imshow_amplitude_and_phase(wf_in, title="wf_in")
-    imshow_real_imaginary(wf_in, title="wf_in")
-    wf_out = dpm.forward(wf_in)
-    # imshow_amplitude_and_phase(wf_out, title="wf_out")
-    # imshow_real_imaginary(wf_out, title="wf_out")
-    guess = referencewavefront(dpm).electric_field
-
-    for method, maxiter in [['L-BFGS-B',50], ['CG',50], ['Newton-CG',5]]:
-        start_time = datetime.now()  # noqa: DTZ005
-        result = nonlinear_reconstruction(guess, wf_out.intensity, dpm, method=method,show=True, maxiter=maxiter)
-        end_time = datetime.now()  # noqa: DTZ005
-        print(f"Method {method} took {end_time-start_time} to complete")
-        imshow_amplitude_and_phase(result, title=f"Method {method} took {end_time-start_time} to complete", filename=f"images/{today()}_nonlinear_reconstruction_scalar_scipy_{method}.png")
-        # imshow_real_imaginary(result, title=f"Method {method} took {end_time-start_time} to complete")
-
-
-def test_nonlinear_reconstruction_polarization_zelfgemaakt():
-    gamma = 4
-    wavelength = 1e-6
-    grating_amplitude = 1 # hoogte pieken en dalen in interferogram
-    f = .05
-    extent_pupilgrid = 3000e-6 
-    factor_period_pixelpitch = 5.88 # aantal pixels in fourier domein, daarmee ook 'zoom'
-    grating_period = 100e-6 # aantal pixels in fourier domein, maar niet de 'zoom'
-    factor_spatialfilter_diameter=0.6
-    polarization = True
-    dpm = make_dpm(wavelength, grating_period, grating_amplitude, 
-                    f, extent_pupilgrid, 
-                    gamma=gamma, 
-                    factor_period_pixelpitch=factor_period_pixelpitch,
-                    factor_spatialfilter_diameter=factor_spatialfilter_diameter,
-                    polarization=polarization, pinhole_location='center')
-
-    wf_in = letterwavefront(dpm)
-    imshow_amplitude_and_phase(wf_in, title="wf_in")
-    #imshow_amplitude_and_phase(wf_in)
-    wf_out = dpm.forward(wf_in)
-
-    first_guess = referencewavefront(dpm, shape='circle').electric_field
-    n_iter = 10
-    result_steep_field, errors_steep_field = nonlinear_reconstruction_zelfgemaakt(first_guess, wf_out.intensity, dpm, n_iter, method='steepest', mode='wholefield')
-    imshow_amplitude_and_phase(hc.Wavefront(result_steep_field, dpm.wavelength), title='steepest descent, whole field', vmaxI=2, vmaxp=.1) 
-    # result_conj_field, errors_conj_field = nonlinear_reconstruction_zelfgemaakt(first_guess, wf_out.intensity, dpm, n_iter, method='conjugate', mode='wholefield')
-    # imshow_jones_vector(result_conj_field, title='conjugate gradient, whole field')
-    # result_conj_phase, errors_conj_phase = wavefront_reconstruction_zelfgemaakt(first_guess, wf_out.intensity, dpm, n_iter, method='conjugate', mode='phaseonly')
-    # imshow_jones_vector(result_conj_phase)
-    # result_steep_phase, errors_steep_phase = wavefront_reconstruction_zelfgemaakt(first_guess, wf_out.intensity, dpm, n_iter, method='steepest', mode='phaseonly')
-    # imshow_jones_vector(result_steep_phase)
-
-    
-    plt.plot(errors_steep_field, label='steepest descent, whole field')
-    # plt.plot(errors_conj_field, label='conjugate gradient, whole field')
-    # plt.plot(errors_steep_phase, label='steepest descent, phase only')
-    # plt.plot(errors_conj_phase, label='conjugate gradient, phase only')
-    plt.yscale('log')
-    plt.legend()
-    plt.show()
-
-def test_nonlinear_reconstruction_polarization():
+def test_nonlinear_reconstruction_zelfgemaakt():
     gamma = 4
     wavelength = 1e-6
     grating_amplitude = 1 # hoogte pieken en dalen in interferogram
@@ -223,35 +102,67 @@ def test_nonlinear_reconstruction_polarization():
     factor_period_pixelpitch = 5.88 # aantal pixels in fourier domein, daarmee ook 'zoom'
     grating_period = 100e-6 # aantal pixels in fourier domein, maar niet de 'zoom'
 
-    dpm = make_dpm(wavelength, grating_period, grating_amplitude, 
-                    f, extent_pupilgrid, 
-                    gamma=gamma, 
-                    factor_period_pixelpitch=factor_period_pixelpitch,
-                    factor_spatialfilter_diameter=0.6,
-                    polarization=True)
+    for polarized in [False, True]:
+        dpm = make_dpm(wavelength, grating_period, grating_amplitude, 
+                        f, extent_pupilgrid, 
+                        gamma=gamma, 
+                        factor_period_pixelpitch=factor_period_pixelpitch,
+                        factor_spatialfilter_diameter=0.6,
+                        polarization=polarized, pinhole_location='center')
 
-    wf_in = letterwavefront(dpm)
-    imshow_jones_vector(wf_in, title="wf_in")
-    imshow_stokes_vector(wf_in, title="wf_in")
-    wf_out = dpm.forward(wf_in)
+        wf_in = letterwavefront(dpm)
+        # imshow_real_imaginary(wf_in, title="wf_in")
+        # imshow_amplitude_and_phase(wf_in, title="wf_in", vmaxp=np.pi)
+        wf_out = dpm.forward(wf_in)
 
-    measurement = wf_out.intensity
-    guess = referencewavefront(dpm).electric_field
+        first_guess = referencewavefront(dpm, shape='circle').electric_field
+        n_iter = 5
+        result_steep_field, errors_steep_field = nonlinear_reconstruction_zelfgemaakt(first_guess, wf_out.intensity, dpm, n_iter, method='steepest', mode='wholefield')
+        imshow_amplitude_and_phase(result_steep_field, title=f'steepest descent, whole field ({n_iter} iterations)', filename=f"images/{today()}_nonlinear_reconstruction_scalar_N=10.png")
+        
+        plt.plot(errors_steep_field, label='steepest descent, whole field')
+        plt.yscale('log')
+        plt.xlabel('iterations')
+        plt.ylabel('loss function')
+        plt.legend()
+        plt.show()
 
-    for method, maxiter in [['CG',50]]:
-        start_time = datetime.now()  # noqa: DTZ005
-        reconstruction = nonlinear_reconstruction(guess, measurement, dpm, method=method, maxiter=maxiter)
-        end_time = datetime.now()  # noqa: DTZ005
-        print(f"Method {method} took {end_time-start_time} to complete")
-        imshow_jones_vector(reconstruction, title=f"Method {method} took {end_time-start_time} to complete")
-        wf_reconstructed = hc.Wavefront(reconstruction, dpm.wavelength)
-        imshow_stokes_vector(wf_reconstructed, title=f"Method {method} took {end_time-start_time} to complete")
+def test_nonlinear_reconstruction():
+    gamma = 4
+    wavelength = 1e-6
+    grating_amplitude = 1 # hoogte pieken en dalen in interferogram
+    f = .05
+    extent_pupilgrid = 3000e-6 
+    factor_period_pixelpitch = 5.88 # aantal pixels in fourier domein, daarmee ook 'zoom'
+    grating_period = 100e-6 # aantal pixels in fourier domein, maar niet de 'zoom'
+
+    for polarized in [False, True]:
+        dpm = make_dpm(wavelength, grating_period, grating_amplitude, 
+                        f, extent_pupilgrid, 
+                        gamma=gamma, 
+                        factor_period_pixelpitch=factor_period_pixelpitch,
+                        factor_spatialfilter_diameter=0.6,
+                        polarization=polarized)
+
+        wf_in = letterwavefront(dpm, type="APh")
+        imshow_amplitude_and_phase(wf_in, title="wf_in")
+        imshow_real_imaginary(wf_in, title="wf_in")
+        wf_out = dpm.forward(wf_in)
+        # imshow_amplitude_and_phase(wf_out, title="wf_out")
+        # imshow_real_imaginary(wf_out, title="wf_out")
+        guess = referencewavefront(dpm).electric_field
+
+        for method, maxiter in [['L-BFGS-B',5]]:#, ['CG',50], ['Newton-CG',5]]:
+            start_time = datetime.now()  # noqa: DTZ005
+            result = nonlinear_reconstruction(guess, wf_out.intensity, dpm, method=method,show=True, maxiter=maxiter)
+            end_time = datetime.now()  # noqa: DTZ005
+            print(f"Method {method} took {end_time-start_time} to complete")
+            imshow_amplitude_and_phase(result, title=f"Method {method} took {end_time-start_time} to complete", filename=f"images/{today()}_nonlinear_reconstruction_scalar_scipy_{method}.png")
+            # imshow_real_imaginary(result, title=f"Method {method} took {end_time-start_time} to complete")
 
 
 if __name__ == "__main__":
-    test_fourier_reconstruction()
-    test_fourier_reconstruction_with_phase_correction()
-    # test_nonlinear_reconstruction_scalar_zelfgemaakt()
-    # test_nonlinear_reconstruction_scalar()
-    # test_nonlinear_reconstruction_polarization_zelfgemaakt()
-    # test_nonlinear_reconstruction_polarization()
+    # test_fourier_reconstruction()
+    # test_fourier_reconstruction_with_phase_correction()
+    test_nonlinear_reconstruction_zelfgemaakt()
+    test_nonlinear_reconstruction()

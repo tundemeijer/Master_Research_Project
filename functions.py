@@ -115,7 +115,7 @@ def letterwavefront(dpm, type="RI", size="klein"):
     RI = real and imaginary
     APh = amplitude and phase
     '''
-    polarized = is_dpm_polarized()
+    polarized = is_dpm_polarized(dpm)
     if polarized:
         if type == "RI":
             Rx = img_to_arr(f'letters/Rx-{size}.png', dpm.pupil_grid.dims)
