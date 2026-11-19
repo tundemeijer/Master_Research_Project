@@ -74,6 +74,18 @@ def is_dpm_polarized(dpm):
 def rms(arr1, arr2):
     return np.sqrt(np.mean((arr1 - arr2)**2))
 
+def shift_phase(field, phaseshift):
+    '''
+    In:
+        field: Field or Wavefront
+    '''
+    if field.__class__.__name__ == "OldStyleField":
+        return np.abs(field) * np.exp(1j*(np.angle(field)+phaseshift))
+    elif field.__class__.__name__ == "Wavefront":
+        return hc.Wavefront(field.amplitude * np.exp(1j*(field.phase+phaseshift)), field.wavelength)
+    
+
+
 def referencewavefront(dpm, shape="circle"):
     # Make a flat wavefront
     if shape=="circle":
