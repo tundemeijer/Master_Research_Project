@@ -342,8 +342,7 @@ def scan_dpm(dpm, show=True, save=False):
     plt.close()
 
 
-def hele_dpm_doorlichten():
-    dpm = make_dpm()
+def hele_dpm_doorlichten(dpm):
     wf_in = referencewavefront(dpm)
 
     after_grating = dpm.grating(wf_in)
@@ -355,11 +354,6 @@ def hele_dpm_doorlichten():
     before_holes_back = dpm.holes.backward(after_holes_back)
     after_grating_back = dpm.lens1.backward(before_holes_back)
     wf_in_back = dpm.grating.backward(after_grating_back)
-
-    hc.imshow_field(after_holes.electric_field)
-    plt.show()
-    hc.imshow_field(after_holes_back.electric_field)
-    plt.show()
 
     _fig, axes = plt.subplots(ncols=5, nrows=2, layout='compressed',figsize=(4*5,4*2))
     
@@ -395,4 +389,30 @@ def hele_dpm_doorlichten():
     hc.imshow_field(wf_out.electric_field, ax=ax)
     ax.set_title("wf_out")
 
+    plt.show()
+
+    field = (before_holes.electric_field.shaped)
+    center = int(len(field)//2)
+    diam = 20
+    offset1 = 166
+    offset2 = 0
+    offset3 = -166
+    field1 = np.asarray(field[offset1+center-diam+1:offset1+center+diam, center-diam+1:center+diam])
+    field1 = hc.Field(field1.flatten(), hc.make_uniform_grid(field1.shape, 1))
+    field2 = np.asarray(field[offset2+center-diam+1:offset2+center+diam, center-diam+1:center+diam])
+    field2 = hc.Field(field2.flatten(), hc.make_uniform_grid(field2.shape, 1))
+    field3 = np.asarray(field[offset3+center-diam+1:offset3+center+diam, center-diam+1:center+diam])
+    field3 = hc.Field(field3.flatten(), hc.make_uniform_grid(field3.shape, 1))
+
+    plt.figure()
+    plt.subplot(1,3,1)
+    hc.imshow_field(field1)
+    plt.title("up")
+    plt.subplot(1,3,2)
+    hc.imshow_field(field2)
+    plt.title("middle")
+    plt.subplot(1,3,3)
+    hc.imshow_field(field3)
+    plt.title("down")
+    plt.suptitle("The three spots just before the holes")
     plt.show()

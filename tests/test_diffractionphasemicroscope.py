@@ -53,6 +53,10 @@ def test_scalardpm(show=False):
         imshow_real_imaginary(wf_back, title=f"wf_back\nScalarDPM, grating_period={grating_period}")
         imshow_amplitude_and_phase(wf_back, title=f"wf_back\nScalarDPM, grating_period={grating_period}")
 
+def test_hele_dpm_doorlichten(show=False):
+    dpm = make_dpm()
+    hele_dpm_doorlichten(dpm)
+
 
 def test_scan_dpm(show=False):
     for polarization in [True, False]:
@@ -60,6 +64,7 @@ def test_scan_dpm(show=False):
         scan_dpm(dpm)
 
 if __name__ == "__main__":
-    test_polarizationdpm(show=True)
-    test_scalardpm(show=True)
-    test_scan_dpm(show=True)
+    # test_polarizationdpm(show=True)
+    # test_scalardpm(show=True)
+    # test_scan_dpm(show=True)
+    test_hele_dpm_doorlichten(show=True)
