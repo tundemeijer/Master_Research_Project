@@ -198,7 +198,7 @@ def make_dpm(wavelength=1e-6, grating_period=42e-6, grating_amplitude=1,
             factor_spatialfilter_diameter=0.6,
             gamma=4, factor_period_pixelpitch=5.88,
             polarization=False,
-            pinhole_location='side'
+            pinhole_location='center'
             ):
     '''
     Returns a PolarizationDPM or ScalarDPM object
@@ -243,6 +243,7 @@ def make_dpm(wavelength=1e-6, grating_period=42e-6, grating_amplitude=1,
                             grating_period, grating_amplitude,
                             hole_diameter_side, hole_diameter_center, 
                             hole_spacing, wavelength)
+    dpm.pinhole_location = pinhole_location
     return dpm
 
 

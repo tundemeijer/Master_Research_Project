@@ -496,6 +496,11 @@ def _imshow_real_imaginary_field(field, title="", filename="", show=True, fig=No
     else:
         axes = ax
     
+    if not vmax:
+        vmax = max(np.max(np.real(field)), np.max(np.imag(field)))
+    if not vmin:
+        vmin = min(np.min(np.real(field)), np.min(np.imag(field)))
+    
     axes[0].set_title('Real')
     img = hc.imshow_field(np.real(field), cmap='inferno', vmin=vmin, vmax=vmax, ax=axes[0])
     fig.colorbar(img, ax=axes[0])
@@ -538,6 +543,11 @@ def _imshow_real_imaginary_ndarray(field, title="", filename="", show=True, fig=
         fig, axes = plt.subplots(ncols=ncols, layout='compressed',figsize=(4*ncols,4))
     else:
         axes = ax
+    
+    if not vmax:
+        vmax = max(np.max(np.real(field)), np.max(np.imag(field)))
+    if not vmin:
+        vmin = min(np.min(np.real(field)), np.min(np.imag(field)))
 
     axes[0].set_title('Real')
     img = axes[0].imshow(np.real(field), cmap='inferno', vmin=vmin, vmax=vmax)

@@ -18,7 +18,7 @@ from functions import (
 from plotting_functions import imshow_amplitude_and_phase
 
 
-def fourier_reconstruction(interferogram, dpm, show=False):
+def fourier_reconstruction(interferogram, dpm, offset_sign=None, show=False):
     '''
     In:
         interferogram  --  Field
@@ -29,7 +29,18 @@ def fourier_reconstruction(interferogram, dpm, show=False):
     '''
     if interferogram.__class__.__name__ != "OldStyleField":
         raise TypeError ("interferogram must be a Field")
-    offset = (dpm.pupil_grid.delta*dpm.pupil_grid.dims)[0] / dpm.grating.period
+    valid_offset_sign = {None, -1,1}
+    if offset_sign not in valid_offset_sign:
+        raise ValueError (f"offset_sign must be one of {valid_offset_sign}.")
+    if offset_sign is None:
+        if dpm.pinhole_location == 'side':
+            offset_sign = 1
+        elif dpm.pinhole_location == 'center':
+            offset_sign = -1
+        else:
+            raise ValueError ("Please provide offset sign")
+
+    offset = offset_sign * (dpm.pupil_grid.delta*dpm.pupil_grid.dims)[0] / dpm.grating.period
     diameter = offset * max(dpm.center_hole_diameter / dpm.hole_spacing, dpm.side_hole_diameter / dpm.hole_spacing)
     polarization = is_dpm_polarized(dpm)
     
@@ -55,23 +66,24 @@ def fourier_reconstruction(interferogram, dpm, show=False):
         field_x = np.rot90(field_x,2).flatten()
 
     if show:
-        # Show what's happening
         plt.imshow(np.log10(np.abs(F)))
+
+        # Draw the circle that is cut out
+        center = len(F)//2
+        theta = np.linspace( 0 , 2 * np.pi , 150 )
+        radius = diameter*.5
+        a = radius * np.cos( theta )
+        b = radius * np.sin( theta )
+        plt.plot(center+a, center+offset+b, 'r', linestyle='dashed')
+
         plt.title("log10(fft(interferogram))")
         plt.show()
-        # uitgeknipt = np.abs(F_sideband_y)
-        # if polarization:
-        #     uitgeknipt += np.abs(F_sideband_x)
-        # ncols = 1
-        # _fig, ax = plt.subplots(ncols=ncols, layout='compressed',figsize=(3*ncols,3))
-        # ax.imshow(np.log10(uitgeknipt))
-        # plt.show()
 
     if polarization:
         return hc.Field([field_x.flatten(), field_y.flatten()], dpm.pupil_grid)
     return hc.Field(field_y.flatten(), dpm.pupil_grid)
 
-def fourier_reconstruction_with_phase_correction(interferogram, dpm, phaseshift=0, show=False):
+def fourier_reconstruction_with_phase_correction(interferogram, dpm, phaseshift=0, offset_sign=None, show=False):
     '''
     In: 
         interferogram -- science image (Field or ndarray)
@@ -81,9 +93,9 @@ def fourier_reconstruction_with_phase_correction(interferogram, dpm, phaseshift=
     '''
     reference = dpm.forward(referencewavefront(dpm)).intensity
     reconstructed = fourier_reconstruction(interferogram, 
-                                        dpm, show=False)
+                                        dpm, offset_sign, show)
     ref_reconstructed = fourier_reconstruction(reference, 
-                                        dpm, show=False)
+                                        dpm, offset_sign, show)
     phasediff = wrap_phase(np.angle(reconstructed) - np.angle(ref_reconstructed))
     field = np.abs(reconstructed) * np.exp(1j*(phasediff+phaseshift)) * dpm.aperture
 
@@ -147,7 +159,7 @@ def nonlinear_reconstruction(initial_guess, measurement, dpm, method='Newton-CG'
     print(f"Method {method} took {end-start} to complete")
     return hc.Field(fun_real_to_complex(result.x), dpm.pupil_grid), loss_history
 
-def nonlinear_reconstruction_zelfgemaakt(initial_guess, measurement, dpm, n_iter, method='conjugate', mode='wholefield'):
+def nonlinear_reconstruction_zelfgemaakt(initial_guess, measurement, dpm, n_iter, method='steepest', mode='wholefield'):
     ''' 
     Reconstruct an incoming electric field on a Diffraction Phase Microscope, using backpropagation
     Two possible methods: steepest descent, or conjugate gradient
