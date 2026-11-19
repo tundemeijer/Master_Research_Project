@@ -1,11 +1,9 @@
-import warnings
-
 import hcipy as hc
 import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib import gridspec
 
-from functions import is_dpm_polarized
+from functions import is_dpm_polarized, referencewavefront
 from plotting_functions import (
     get_suptitle_filename,
 )
@@ -342,3 +340,59 @@ def scan_dpm(dpm, show=True, save=False):
     if show:
         plt.show()
     plt.close()
+
+
+def hele_dpm_doorlichten():
+    dpm = make_dpm()
+    wf_in = referencewavefront(dpm)
+
+    after_grating = dpm.grating(wf_in)
+    before_holes = dpm.lens1(after_grating) 
+    after_holes = dpm.holes(before_holes)
+    wf_out = dpm.lens2(after_holes)
+
+    after_holes_back = dpm.lens2.backward(wf_out)
+    before_holes_back = dpm.holes.backward(after_holes_back)
+    after_grating_back = dpm.lens1.backward(before_holes_back)
+    wf_in_back = dpm.grating.backward(after_grating_back)
+
+    hc.imshow_field(after_holes.electric_field)
+    plt.show()
+    hc.imshow_field(after_holes_back.electric_field)
+    plt.show()
+
+    _fig, axes = plt.subplots(ncols=5, nrows=2, layout='compressed',figsize=(4*5,4*2))
+    
+    ax = axes[0,0]
+    hc.imshow_field(wf_in.electric_field, ax=ax)
+    ax.set_title("wf_in")
+    ax = axes[0,1]
+    hc.imshow_field(after_grating.electric_field, ax=ax)
+    ax.set_title("after_grating")
+    ax = axes[0,2]
+    hc.imshow_field(before_holes.electric_field, ax=ax)
+    ax.set_title("before_holes")
+    ax = axes[0,3]
+    hc.imshow_field(after_holes.electric_field, ax=ax)
+    ax.set_title("after_holes")
+    ax = axes[0,4]
+    hc.imshow_field(wf_out.electric_field, ax=ax)
+    ax.set_title("wf_out")
+
+    ax = axes[1,0]
+    hc.imshow_field(wf_in_back.electric_field, ax=ax)
+    ax.set_title("wf_in_back")
+    ax = axes[1,1]
+    hc.imshow_field(after_grating_back.electric_field, ax=ax)
+    ax.set_title("after_grating_back")
+    ax = axes[1,2]
+    hc.imshow_field(before_holes_back.electric_field, ax=ax)
+    ax.set_title("before_holes_back")
+    ax = axes[1,3]
+    hc.imshow_field(after_holes_back.electric_field, ax=ax)
+    ax.set_title("after_holes_back")
+    ax = axes[1,4]
+    hc.imshow_field(wf_out.electric_field, ax=ax)
+    ax.set_title("wf_out")
+
+    plt.show()
