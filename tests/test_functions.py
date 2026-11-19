@@ -5,7 +5,6 @@ from diffractionphasemicroscope import make_dpm
 from functions import *
 from plotting_functions import (
     imshow_amplitude_and_phase,
-    imshow_jones_vector,
     imshow_real_imaginary,
 )
 

@@ -7,15 +7,15 @@ from plotting_functions import *
 from wavefront_reconstruction import *
 
 ## De DPM is niet gevoelig voor platte phase shifts:
-dpm = make_dpm(grating_period=100e-6)
+dpm = make_dpm(grating_period=20e-6)
+mask = (dpm.aperture != 0)
 for shift in np.arange(-.4, .41, .2):
-    wf_in = zernikewavefront(dpm)
-    wf_in = shift_phase(wf_in, shift)
+    wf_in = shift_phase(zernikewavefront(dpm), shift)
     wf_out = dpm.forward(wf_in)
     wf_rec = fourier_reconstruction_with_phase_correction(wf_out.intensity, dpm)
     imshow_before_after(wf_in, wf_rec, title=f"Input phase shifted by {shift:.1f} rad", filename=f"images/{today()}_show_phaseshift_{shift:.1f}_rad.png")
-    print("Mean original phase:",np.mean(wf_in.phase))
-    print("Mean measured phase:",np.mean(np.angle(wf_rec)))
+    print("Mean original phase:",np.mean(wf_in.phase[mask]))
+    print("Mean measured phase:",np.mean(np.angle(wf_rec[mask])))
 
 
 #%%

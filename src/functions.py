@@ -101,11 +101,16 @@ def referencewavefront(dpm, shape="circle"):
     wf_reference = hc.Wavefront(hc.Field(input_field, dpm.pupil_grid), dpm.wavelength)
     return wf_reference
 
-def zernikewavefront(dpm, num_modes=7, a=1): # was eerst 5 en .4
+def zernikewavefront(dpm, num_modes=7, a=1):
     # Image with different input phase
     input_phase = zernike_mode_field(dpm, num_modes, a).flatten()
     field = hc.Field(dpm.aperture * np.exp(1j * input_phase), dpm.pupil_grid)
     wf = hc.Wavefront(field, wavelength=dpm.wavelength)
+
+    # Ensure the mean phase is 0
+    mask = (dpm.aperture != 0)
+    corr = np.mean(wf.phase[mask])
+    wf = shift_phase(wf, -corr)
     return wf
 
 def zernike_mode_field(dpm, num_modes, a=1):
