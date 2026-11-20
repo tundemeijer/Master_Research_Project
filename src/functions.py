@@ -71,8 +71,8 @@ def is_dpm_polarized(dpm):
     else:
         raise ValueError ( "Unable to tell whether this DPM is polarized" )
 
-def rms(arr1, arr2):
-    return np.sqrt(np.mean((arr1 - arr2)**2))
+def rms(arr):
+    return np.sqrt(np.mean(arr**2))
 
 def shift_phase(field, phaseshift):
     '''
@@ -100,6 +100,16 @@ def referencewavefront(dpm, shape="circle"):
         input_field = [aperture, aperture]
     wf_reference = hc.Wavefront(hc.Field(input_field, dpm.pupil_grid), dpm.wavelength)
     return wf_reference
+
+def aberratedwavefront(dpm, ptv=0.02, exponent=-3):
+    '''
+    Hoge ptv is groter bereik in fase
+    Grote exponent is minder detail in fasepatroon
+    '''
+    pupil_diameter = (dpm.pupil_grid.dims*dpm.pupil_grid.delta)[0]*.8
+    aberration_ptv = ptv * dpm.wavelength
+    aberration = hc.SurfaceAberration(dpm.pupil_grid, aberration_ptv, pupil_diameter, exponent=exponent)
+    return aberration(referencewavefront(dpm))
 
 def zernikewavefront(dpm, num_modes=7, a=1):
     # Image with different input phase
