@@ -4,26 +4,57 @@ import hcipy as hc
 import matplotlib.pyplot as plt
 import numpy as np
 
+from functions import is_dpm_polarized
+
 
 def get_suptitle_filename(dpm):
     '''
     In:
-        dpm     ScalarDPM object
+        dpm     ScalarDPM or PolarizationDPM object
     '''
-    str_period = f"{(dpm.grating.period*1e6):.2f}"
-    str_amplitude = str(np.round(dpm.grating._grating_amplitude,5))
-    if len(str_amplitude) < 3:
-        str_amplitude = str_amplitude[0]+'.0'
-    suptitle = f"grating period: {str_period} um, grating amplitude: {str_amplitude}"
-    suptitle += f"\nfocal length: {dpm.lens1.focal_length:.2f} m"
-    suptitle += f"     |     extent pupil grid: {(dpm.pupil_grid.dims[0]*dpm.pupil_grid.delta[0]*1e6):.0f} um"
-    suptitle += f"\nhole sizes: ({(dpm.center_hole_diameter*1e6):.2f}, {(dpm.side_hole_diameter*1e6):.0f}) um"
-    #suptitle += f"     |     spatialfilter_diameter = {dpm.factor_spatialfilter_diameter}*hole_spacing"
-    #suptitle += f"\ngamma={dpm.gamma}, factor_period_pixelpitch={dpm.factor_period_pixelpitch:.2f}"
-    
-    #filename = f"period={str_period}_amplitude={str_amplitude}_focallength={dpm.lens1.focal_length:.2f}_extentpupilgrid={(dpm.pupil_grid.dims[0]*dpm.pupil_grid.delta[0]*1e6):.0f}_gamma={dpm.gamma}_factorpx={dpm.factor_period_pixelpitch:.2f}_factorsf={dpm.factor_spatialfilter_diameter:.2f}"
-    filename = f"period={str_period}_amplitude={str_amplitude}_focallength={dpm.lens1.focal_length:.2f}_extentpupilgrid={(dpm.pupil_grid.dims[0]*dpm.pupil_grid.delta[0]*1e6):.0f}"
-        
+    suptitle = ""
+    filename = ""
+
+    str_polarized = str(is_dpm_polarized(dpm))
+    suptitle += f"polarized={str_polarized}"
+    filename += f"polarized={str_polarized}_"
+
+    str_wavelength = f"{(dpm.wavelength*1e6):.1f}"
+    suptitle += f"     |     wavelength={str_wavelength} um"
+    filename += f"wavelength={str_wavelength}_"
+
+    str_period = f"{(dpm.grating.period*1e6):.1f}"
+    suptitle += f"\ngrating period={str_period} um"
+    filename += f"period={str_period}_"
+
+    str_amplitude = f"{(dpm.grating._grating_amplitude):.1f}"
+    suptitle += f"     |     grating amplitude={str_amplitude} um"
+    filename += f"amplitude={str_amplitude}_"
+
+    str_focallength = f"{(dpm.lens1.focal_length):.2f}"
+    suptitle += f"\nfocal length={str_focallength} um"
+    filename += f"focallength={str_focallength}_"
+
+    str_extent_pupilgrid = f"{(dpm.pupil_grid.dims[0]*dpm.pupil_grid.delta[0]*1e6):.0f}"
+    suptitle += f"     |     extent pupil grid={str_extent_pupilgrid} um"
+    filename += f"extent_pupilgrid={str_extent_pupilgrid}_"
+
+    str_factor_spatialfilter_diameter = f"{(max(dpm.center_hole_diameter, dpm.side_hole_diameter)/dpm.hole_spacing):.2f}"
+    suptitle += f"\nspatialfilter_diameter = {str_factor_spatialfilter_diameter}*hole_spacing"
+    filename += f"factor_spatialfilter_diameter={str_factor_spatialfilter_diameter}_"
+
+    str_factor_period_pixelpitch = f"{(dpm.grating.period/dpm.pupil_grid.delta[0]):.2f}"
+    suptitle += f"\nfactor_period_pixelpitch={str_factor_period_pixelpitch}"
+    filename += f"factor_period_pixelpitch={str_factor_period_pixelpitch}_"
+
+    # str_gamma = ""
+    # suptitle += f"gamma={str_gamma}"
+    # filename += f"gamma={str_gamma}_"
+
+    str_pinhole_location = dpm.pinhole_location
+    suptitle += f"     |     pinhole location={str_pinhole_location}"
+    filename += f"pinhole_location={str_pinhole_location}_"
+
     return suptitle, filename
 
 def deduce_polarization_from_array(arr):
