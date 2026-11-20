@@ -103,7 +103,7 @@ def fourier_reconstruction_with_phase_correction(interferogram, dpm, phaseshift=
             field[i] = 0+0j
     return field
 
-def nonlinear_reconstruction(initial_guess, measurement, dpm, method='Newton-CG', mode='wholefield', show=True, tol=None, options=None):
+def nonlinear_reconstruction(initial_guess, measurement, dpm, method='L-BFGS-B', mode='wholefield', show=True, tol=None, options=None):
     '''
     Reconstruct an incoming electric field on a Diffraction Phase Microscope, using backpropagation
     Uses scipy for minimizing the cost function

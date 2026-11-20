@@ -34,11 +34,11 @@ def test_fourier_reconstruction(show=False):
 
         # If these fail, something has changed in the reconstruction
         if polarized:
-            print(np.abs(rms(wf_in.electric_field, wf_reconstructed)))
-            assert abs(np.abs(rms(wf_in.electric_field, wf_reconstructed)) - 0.2706646598498331) < 1e-15
+            print(np.abs(rms(wf_in.electric_field - wf_reconstructed)))
+            assert abs(np.abs(rms(wf_in.electric_field - wf_reconstructed)) - 0.2706646598498331) < 1e-15
         else:
-            print(np.abs(rms(wf_in.electric_field, wf_reconstructed)))
-            assert abs(np.abs(rms(wf_in.electric_field, wf_reconstructed)) - 0.2631021945803857) < 1e-15
+            print(np.abs(rms(wf_in.electric_field - wf_reconstructed)))
+            assert abs(np.abs(rms(wf_in.electric_field - wf_reconstructed)) - 0.2631021945803857) < 1e-15
 
 def test_fourier_reconstruction_with_phase_correction(show=False):
     for polarized in [False]:
@@ -64,11 +64,11 @@ def test_fourier_reconstruction_with_phase_correction(show=False):
 
         # If these fail, something has changed in the reconstruction
         if polarized:
-            print(np.abs(rms(wf_in.electric_field, field)))
-            assert abs(np.abs(rms(wf_in.electric_field, field)) - 0.) < 1e-15 # getal invullen als hij met polarisatie werkt
+            print(np.abs(rms(wf_in.electric_field - field)))
+            assert abs(np.abs(rms(wf_in.electric_field - field)) - 0.) < 1e-15 # getal invullen als hij met polarisatie werkt
         else:
-            print(np.abs(rms(wf_in.electric_field, field)))
-            assert abs(np.abs(rms(wf_in.electric_field, field)) - 0.26215773521847946) < 1e-15 # was 0.26199024403234195
+            print(np.abs(rms(wf_in.electric_field - field)))
+            assert abs(np.abs(rms(wf_in.electric_field - field)) - 0.26215773521847946) < 1e-15 # was 0.26199024403234195
         
 
 def test_nonlinear_reconstruction_zelfgemaakt(show=False):
@@ -99,10 +99,10 @@ def test_nonlinear_reconstruction_zelfgemaakt(show=False):
         
         # If these fail, something has changed in the reconstruction
         if polarized:
-            assert abs(np.abs(rms(wf_in.electric_field, result_steep_field)) - 0.) < 1e-15 # getal invullen als hij met polarisatie werkt
+            assert abs(np.abs(rms(wf_in.electric_field - result_steep_field)) - 0.) < 1e-15 # getal invullen als hij met polarisatie werkt
         else:
-            assert abs(np.abs(rms(wf_in.electric_field, result_steep_field)) - 0.18621128822887173) < 1e-15
-            assert abs(np.abs(rms(wf_in.electric_field, result_steep_phase)) - 0.19003537653602828) < 1e-15
+            assert abs(np.abs(rms(wf_in.electric_field - result_steep_field)) - 0.18621128822887173) < 1e-15
+            assert abs(np.abs(rms(wf_in.electric_field - result_steep_phase)) - 0.19003537653602828) < 1e-15
             assert abs(sum(errors_steep_field) - 0.9738944458814693) < 1e-15
         
 
@@ -132,11 +132,11 @@ def test_nonlinear_reconstruction(show=False):
         
         # If these fail, something has changed in the reconstruction
         if polarized:
-            assert abs(np.abs(rms(wf_in.electric_field, result)) - 0.) < 1e-15 # getal invullen als hij met polarisatie werkt
+            assert abs(np.abs(rms(wf_in.electric_field - result)) - 0.) < 1e-15 # getal invullen als hij met polarisatie werkt
         else:
-            print(np.abs(rms(wf_in.electric_field, result)))
+            print(np.abs(rms(wf_in.electric_field - result)))
             print(sum(errors))
-            assert abs(np.abs(rms(wf_in.electric_field, result)) - 0.18010722735043944) < 1e-15 # was 0.17960615318820344
+            assert abs(np.abs(rms(wf_in.electric_field - result)) - 0.18010722735043944) < 1e-15 # was 0.17960615318820344
             assert abs(sum(errors) - 514.6181618015448) < 1e-15 # was 3899.60155323952
         
 
