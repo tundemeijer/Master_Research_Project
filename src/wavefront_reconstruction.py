@@ -15,7 +15,6 @@ from functions import (
     referencewavefront,
     wrap_phase,
 )
-from plotting_functions import imshow_amplitude_and_phase
 
 
 def fourier_reconstruction(interferogram, dpm, offset_sign=None, show=False):
@@ -155,8 +154,9 @@ def nonlinear_reconstruction(initial_guess, measurement, dpm, method='Newton-CG'
     start = datetime.now()  # noqa: DTZ005
     result = minimize(costfunction, x0=initial_guess, method=method, jac=gradient, tol=tol, options=options, callback=callback)
     end = datetime.now()  # noqa: DTZ005
-    print(result)
-    print(f"Method {method} took {end-start} to complete")
+    if show:
+        print(result)
+        print(f"Method {method} took {end-start} to complete")
     return hc.Field(fun_real_to_complex(result.x), dpm.pupil_grid), loss_history
 
 def nonlinear_reconstruction_zelfgemaakt(initial_guess, measurement, dpm, n_iter, method='steepest', mode='wholefield'):
