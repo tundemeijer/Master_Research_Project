@@ -83,7 +83,17 @@ def shift_phase(field, phaseshift):
         return np.abs(field) * np.exp(1j*(np.angle(field)+phaseshift))
     elif field.__class__.__name__ == "Wavefront":
         return hc.Wavefront(field.amplitude * np.exp(1j*(field.phase+phaseshift)), field.wavelength)
+
+def scale_phase(wf, desired_rms):
+    '''
+    In:
+        field: Field or Wavefront
+    '''
     
+    if wf.__class__.__name__ == "OldStyleField":
+        return np.abs(wf) * np.exp(1j*(np.angle(wf) * desired_rms/rms(np.angle(wf))))
+    elif wf.__class__.__name__ == "Wavefront":
+        return hc.Wavefront(wf.amplitude * np.exp(1j*(wf.phase * desired_rms/rms(wf.phase))), wf.wavelength)
 
 
 def referencewavefront(dpm, shape="circle"):
@@ -109,7 +119,13 @@ def aberratedwavefront(dpm, ptv=0.02, exponent=-3):
     pupil_diameter = (dpm.pupil_grid.dims*dpm.pupil_grid.delta)[0]*.8
     aberration_ptv = ptv * dpm.wavelength
     aberration = hc.SurfaceAberration(dpm.pupil_grid, aberration_ptv, pupil_diameter, exponent=exponent)
-    return aberration(referencewavefront(dpm))
+    wf = aberration(referencewavefront(dpm))
+
+    # Ensure the mean phase is 0
+    mask = (dpm.aperture != 0)
+    corr = np.mean(wf.phase[mask])
+    wf = shift_phase(wf, -corr)
+    return wf
 
 def zernikewavefront(dpm, num_modes=7, a=1):
     # Image with different input phase
