@@ -159,7 +159,7 @@ def nonlinear_reconstruction(initial_guess, measurement, dpm, method='L-BFGS-B',
         print(f"Method {method} took {end-start} to complete")
     return hc.Field(fun_real_to_complex(result.x), dpm.pupil_grid), loss_history
 
-def nonlinear_reconstruction_zelfgemaakt(initial_guess, measurement, dpm, n_iter, method='steepest', mode='wholefield'):
+def nonlinear_reconstruction_zelfgemaakt(initial_guess, measurement, dpm, n_iter, method='steepest', mode='wholefield', show=False):
     ''' 
     Reconstruct an incoming electric field on a Diffraction Phase Microscope, using backpropagation
     Two possible methods: steepest descent, or conjugate gradient
@@ -208,7 +208,10 @@ def nonlinear_reconstruction_zelfgemaakt(initial_guess, measurement, dpm, n_iter
     grad_prev = gradient(guess) #grad
     step_direction_prev = grad_prev #grad
     
-    for i in tqdm(range(1,n_iter+1)):
+    arr = range(1,n_iter+1)
+    if show:
+        arr = tqdm(arr)
+    for i in arr:
         J = costfunction(guess)
         errors.append(J)
 

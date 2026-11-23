@@ -242,6 +242,7 @@ def make_dpm(wavelength=1e-6, grating_period=42e-6, grating_amplitude=1,
                             hole_diameter_side, hole_diameter_center, 
                             hole_spacing, wavelength)
     dpm.pinhole_location = pinhole_location
+    dpm.gamma = gamma
     return dpm
 
 

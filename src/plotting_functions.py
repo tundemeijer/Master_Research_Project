@@ -1,10 +1,11 @@
 # import warnings
+from pathlib import Path
 
 import hcipy as hc
 import matplotlib.pyplot as plt
 import numpy as np
 
-from functions import is_dpm_polarized
+from functions import complex_to_real, is_dpm_polarized, real_to_complex
 
 
 def get_suptitle_filename(dpm):
@@ -47,15 +48,33 @@ def get_suptitle_filename(dpm):
     suptitle += f"\nfactor_period_pixelpitch={str_factor_period_pixelpitch}"
     filename += f"fpp={str_factor_period_pixelpitch}_"
 
-    # str_gamma = ""
-    # suptitle += f"gamma={str_gamma}"
-    # filename += f"gamma={str_gamma}_"
-
     str_pinhole_location = dpm.pinhole_location
     suptitle += f"     |     pinhole location={str_pinhole_location}"
     filename += f"pinhole_location={str_pinhole_location}_"
 
+    str_gamma = f"{dpm.gamma:.1f}"
+    suptitle += f"gamma={str_gamma}"
+    filename += f"gamma={str_gamma}_"
+
     return suptitle, filename
+
+def txt_to_wf(filename, dpm):
+    _suptitle, filename_dpm = get_suptitle_filename(dpm)
+    full_path = Path(f"data/{filename}__{filename_dpm}.txt")
+    if full_path.exists():
+        file = real_to_complex(np.loadtxt(full_path))
+        wf = hc.Wavefront(hc.Field(file, dpm.pupil_grid), dpm.wavelength)
+        return wf
+    else:
+        print("File not found. Folder 'data' contains the following files for this DPM:")
+        files = Path.cwd().rglob(f'data/*{filename_dpm[:-10]}*') # de [:-10] is tijdelijk! want voor de oude data zit er geen gamma in de naam
+        for f in files:
+            print(f.name)
+
+def wf_to_txt(wf, filename, dpm):
+    _suptitle, filename_dpm = get_suptitle_filename(dpm)
+    np.savetxt(f"data/{filename}__{filename_dpm}.txt", complex_to_real(wf.electric_field))
+
 
 def deduce_polarization_from_array(arr):
     # Partially polarized: (2, 2, N) or (2, 2, N, N)
