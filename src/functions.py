@@ -84,12 +84,37 @@ def shift_phase(field, phaseshift):
     elif field.__class__.__name__ == "Wavefront":
         return hc.Wavefront(field.amplitude * np.exp(1j*(field.phase+phaseshift)), field.wavelength)
 
+def make_mean_phase_0(field, dpm=None):
+    '''
+    In:
+        field : Field or Wavefront
+        dpm : ScalarDPM or PolarizationDPM object, optional, to only take into account values inside the aperture
+    '''
+    if field.__class__.__name__ == "OldStyleField":
+        phase = np.angle(field)
+        if dpm==None:
+            return shift_phase(field, -np.mean(phase))
+        else:
+            mask = (dpm.aperture != 0)
+            corr = np.mean(phase[mask])
+            return shift_phase(field, -corr)
+    elif field.__class__.__name__ == "Wavefront":
+        phase = field.phase
+        if dpm==None:
+            field.electric_field = shift_phase(field.electric_field, -np.mean(phase))
+            return field
+        else:
+            mask = (dpm.aperture != 0)
+            corr = np.mean(phase[mask])
+            field.electric_field = shift_phase(field.electric_field, -corr)
+            return field
+
+
 def scale_phase(wf, desired_rms):
     '''
     In:
         field: Field or Wavefront
     '''
-    
     if wf.__class__.__name__ == "OldStyleField":
         return np.abs(wf) * np.exp(1j*(np.angle(wf) * desired_rms/rms(np.angle(wf))))
     elif wf.__class__.__name__ == "Wavefront":
@@ -120,24 +145,14 @@ def aberratedwavefront(dpm, ptv=0.02, exponent=-3):
     aberration_ptv = ptv * dpm.wavelength
     aberration = hc.SurfaceAberration(dpm.pupil_grid, aberration_ptv, pupil_diameter, exponent=exponent)
     wf = aberration(referencewavefront(dpm))
-
-    # Ensure the mean phase is 0
-    mask = (dpm.aperture != 0)
-    corr = np.mean(wf.phase[mask])
-    wf = shift_phase(wf, -corr)
-    return wf
+    return make_mean_phase_0(wf, dpm)
 
 def zernikewavefront(dpm, num_modes=7, a=1):
     # Image with different input phase
     input_phase = zernike_mode_field(dpm, num_modes, a).flatten()
     field = hc.Field(dpm.aperture * np.exp(1j * input_phase), dpm.pupil_grid)
     wf = hc.Wavefront(field, wavelength=dpm.wavelength)
-
-    # Ensure the mean phase is 0
-    mask = (dpm.aperture != 0)
-    corr = np.mean(wf.phase[mask])
-    wf = shift_phase(wf, -corr)
-    return wf
+    return make_mean_phase_0(wf, dpm)
 
 def zernike_mode_field(dpm, num_modes, a=1):
     zernike_basis = hc.make_zernike_basis(num_modes, D=(dpm.pupil_grid.delta * dpm.pupil_grid.dims)[0]*.8, grid=dpm.pupil_grid) # ModeBasis

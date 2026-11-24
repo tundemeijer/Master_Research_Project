@@ -74,8 +74,20 @@ def test_letterwavefront(show=False):
                     imshow_amplitude_and_phase(wf, title=f"Polarization={polarization}, {type}, {size}")
                     imshow_real_imaginary(wf, title=f"Polarization={polarization}, {type}, {size}")
 
+def test_make_mean_phase_0(show=False):
+    dpm = make_dpm()
+    input_phase = zernike_mode_field(dpm, 7, 1).flatten()
+    field = hc.Field(dpm.aperture * np.exp(1j * input_phase), dpm.pupil_grid)
+    wf = hc.Wavefront(field, wavelength=dpm.wavelength)
+    
+    wf_zero = make_mean_phase_0(wf, dpm)
+    field_zero = make_mean_phase_0(field, dpm)
+    assert np.mean(np.angle(field_zero) == wf_zero.phase)
+    assert np.mean(np.angle(field_zero)) < 1e-16
+    assert np.mean(wf_zero.phase) < 1e-16
 
 if __name__ == '__main__':
     test_complex_to_real()
     test_jones_to_real()
     test_letterwavefront(show=True)
+    test_make_mean_phase_0(show=True)
