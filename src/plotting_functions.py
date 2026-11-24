@@ -66,7 +66,7 @@ def txt_to_wf(filename, dpm):
         wf = hc.Wavefront(hc.Field(file, dpm.pupil_grid), dpm.wavelength)
         return wf
     else:
-        print("File not found. Folder 'data' contains the following files for this DPM:")
+        print(f"File {full_path} not found. Folder 'data' contains the following files for this DPM:")
         files = Path.cwd().rglob(f'data/*{filename_dpm[:-10]}*') # de [:-10] is tijdelijk! want voor de oude data zit er geen gamma in de naam
         for f in files:
             print(f.name)

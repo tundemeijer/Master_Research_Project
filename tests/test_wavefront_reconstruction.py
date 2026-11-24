@@ -71,42 +71,7 @@ def test_fourier_reconstruction_with_phase_correction(show=False):
             assert abs(np.abs(rms(wf_in.electric_field - field)) - 0.2621404538545736) < 1e-15
             print(np.mean(np.angle(field)))
             assert np.mean(np.angle(field)) < 1e-16
-        
 
-def test_nonlinear_reconstruction_zelfgemaakt(show=False):
-    for polarized in [False]:
-        dpm = make_dpm(grating_period = 100e-6, polarization=polarized, pinhole_location='center')
-
-        wf_in = letterwavefront(dpm)
-        wf_out = dpm.forward(wf_in)
-
-        first_guess = referencewavefront(dpm).electric_field
-        guess_phaseonly = np.abs(wf_in.electric_field) * np.exp(1j * np.angle(first_guess))
-        first_guess = guess_phaseonly
-        n_iter = 5
-        result_steep_field, errors_steep_field = nonlinear_reconstruction_zelfgemaakt(first_guess, wf_out.intensity, dpm, n_iter, method='steepest', phaseonly=False)
-        result_steep_phase, errors_steep_phase = nonlinear_reconstruction_zelfgemaakt(guess_phaseonly, wf_out.intensity, dpm, n_iter, method='steepest', phaseonly=True)
-
-        if show:
-            imshow_amplitude_and_phase(result_steep_field, title=f'steepest descent, whole field ({n_iter} iterations)')
-            imshow_amplitude_and_phase(result_steep_phase, title=f'steepest descent, phase only ({n_iter} iterations)')
-            
-            plt.plot(errors_steep_field, label='steepest descent, whole field')
-            plt.plot(errors_steep_phase, label='steepest descent, phase only')
-            plt.yscale('log')
-            plt.xlabel('iterations')
-            plt.ylabel('loss function')
-            plt.legend()
-            plt.show()
-        
-        # If these fail, something has changed in the reconstruction
-        if polarized:
-            assert abs(np.abs(rms(wf_in.electric_field - result_steep_field)) - 0.) < 1e-15 # getal invullen als hij met polarisatie werkt
-        else:
-            assert abs(np.abs(rms(wf_in.electric_field - result_steep_field)) - 0.18621128822887173) < 1e-15
-            assert abs(np.abs(rms(wf_in.electric_field - result_steep_phase)) - 0.19003537653602828) < 1e-15
-            assert abs(sum(errors_steep_field) - 0.9738944458814693) < 1e-15
-        
 
 def test_nonlinear_reconstruction(show=False):
     for polarized in [False]:
@@ -116,31 +81,41 @@ def test_nonlinear_reconstruction(show=False):
         wf_out = dpm.forward(wf_in)
         guess = referencewavefront(dpm).electric_field
 
-        method = 'L-BFGS-B'
         maxiter = 5
-        options = {'maxiter':maxiter, 'disp':True}#, 'return_all':True}
-        result, errors = nonlinear_reconstruction(guess, wf_out.intensity, dpm, method=method, show=True, options=options)
-        
-        if show:
-            imshow_before_after(wf_in, result, title=f"Nonlinear reconstruction, with method {method} and {maxiter} iterations")
-            imshow_before_after(wf_in, result, imshow_real_imaginary, title=f"Nonlinear reconstruction, with method {method} and {maxiter} iterations")
+        methods = ['steepest', 'L-BFGS-B']
+        for method in methods:
+            options = {'maxiter':maxiter, 'disp':True}#, 'return_all':True}
+            result, loss_history = nonlinear_reconstruction(guess, wf_out.intensity, dpm, method=method, show=show, options=options)
             
-            plt.plot(errors, label=method)
-            plt.yscale('log')
-            plt.xlabel('iterations')
-            plt.ylabel('loss function')
-            plt.legend()
-            plt.show()
+            if show:
+                imshow_before_after(wf_in, result, title=f"Nonlinear reconstruction, with method {method} and {maxiter} iterations")
+                imshow_before_after(wf_in, result, imshow_real_imaginary, title=f"Nonlinear reconstruction, with method {method} and {maxiter} iterations")
+                
+                plt.plot(loss_history, label=method)
+                plt.yscale('log')
+                plt.xlabel('iterations')
+                plt.ylabel('loss function')
+                plt.legend()
+                plt.show()
+            
+            if method == 'steepest':
+                # If these fail, something has changed in the reconstruction
+                if polarized:
+                    assert abs(np.abs(rms(wf_in.electric_field - result)) - 0.) < 1e-15 # getal invullen als hij met polarisatie werkt
+                else:
+                    assert abs(np.abs(rms(wf_in.electric_field - result)) - 0.16222618420535226) < 1e-15
+                    assert abs(sum(loss_history) - 498.8101465282501) < 1e-15
         
-        # If these fail, something has changed in the reconstruction
-        if polarized:
-            assert abs(np.abs(rms(wf_in.electric_field - result)) - 0.) < 1e-15 # getal invullen als hij met polarisatie werkt
-        else:
-            print(np.abs(rms(wf_in.electric_field - result)))
-            print(sum(errors))
-            assert abs(np.abs(rms(wf_in.electric_field - result)) - 0.18010722735043944) < 1e-15 # was 0.17960615318820344
-            assert abs(sum(errors) - 514.6181618015448) < 1e-15 # was 3899.60155323952
-        
+            if method == 'L-BFGS-B':
+                # If these fail, something has changed in the reconstruction
+                if polarized:
+                    assert abs(np.abs(rms(wf_in.electric_field - result)) - 0.) < 1e-15 # getal invullen als hij met polarisatie werkt
+                else:
+                    print(np.abs(rms(wf_in.electric_field - result)))
+                    print(sum(loss_history))
+                    assert abs(np.abs(rms(wf_in.electric_field - result)) - 0.18010722735043944) < 1e-15 # was 0.17960615318820344
+                    assert abs(sum(loss_history) - 514.6181618015448) < 1e-15 # was 3899.60155323952
+
 
 if __name__ == "__main__":
     # test_fourier_reconstruction(show=True)

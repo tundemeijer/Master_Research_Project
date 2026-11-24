@@ -105,10 +105,9 @@ def fourier_reconstruction_with_phase_correction(interferogram, dpm, phaseshift=
     print(np.mean(np.angle(field)))
     return make_mean_phase_0(field, dpm)
 
-def nonlinear_reconstruction(initial_guess, measurement, dpm, method='L-BFGS-B', mode='wholefield', show=True, tol=None, options=None):
+def nonlinear_reconstruction(initial_guess, measurement, dpm, method='L-BFGS-B', phaseonly=False, show=True, tol=None, options=None):
     '''
     Reconstruct an incoming electric field on a Diffraction Phase Microscope, using backpropagation
-    Uses scipy for minimizing the cost function
     Reconstructs the entire electric field
     In:
         initial_guess : Field
@@ -117,8 +116,103 @@ def nonlinear_reconstruction(initial_guess, measurement, dpm, method='L-BFGS-B',
         method: Newton-CG seems the best, CG also works, L-BFGS-B is faster but less accurate
     Out: 
         guess: Field
-        errors: value of the loss function at each step
+        loss_history: value of the loss function at each step
     TODO: add option for reconstructing only the phase
+    '''
+    valid_methods = {"L-BFGS-B", "steepest", "CG"}
+    if method not in valid_methods:
+        raise ValueError ( f"method should be one of {valid_methods}, not {method}" )
+    if is_dpm_polarized(dpm):
+        fun_real_to_complex = real_to_jones
+        fun_complex_to_real = jones_to_real
+    else:
+        fun_real_to_complex = real_to_complex
+        fun_complex_to_real = complex_to_real
+    ref_in = referencewavefront(dpm)
+    ref_back = dpm.backward(dpm.forward(ref_in))
+    ref_corr = ref_in.electric_field / ref_back.electric_field
+
+    initial_guess = fun_complex_to_real(initial_guess)
+    weights = np.ones_like(measurement)
+
+    def costfunction(guess):
+        guess = fun_real_to_complex(guess)
+        Eout = dpm.forward(hc.Wavefront(hc.Field(guess, dpm.pupil_grid), dpm.wavelength)).electric_field
+        I = np.abs(Eout)**2
+        J = weights * (measurement - I)**2
+        return np.sum(J)
+
+    def gradient(guess):
+        guess = fun_real_to_complex(guess)
+        Eout = dpm.forward(hc.Wavefront(hc.Field(guess, dpm.pupil_grid), dpm.wavelength)).electric_field
+        I = np.abs(Eout)**2
+        dI = -2 * weights * (measurement - I) # Gradient of cost function
+        dEout = 2 * dI * Eout # Gradient of output electric field
+        dEin = dpm.backward(hc.Wavefront(dEout, dpm.wavelength)).electric_field # Gradient of input electric field
+        return fun_complex_to_real(dEin * ref_corr)
+    
+    loss_history = []
+    if method=="steepest":
+        learning_rate = 1
+        gamma = 0
+
+        guess = initial_guess
+        grad_prev = gradient(guess) #grad
+        step_direction_prev = grad_prev #grad
+        
+        n_iter = options['maxiter']
+        arr = range(1,n_iter+1)
+        if show:
+            arr = tqdm(arr)
+        for i in arr:
+            J = costfunction(guess)
+            loss_history.append(J)
+
+            grad = gradient(guess)
+            if method=='conjugate':
+                gamma = np.dot((grad - grad_prev), grad) / np.dot(grad_prev, grad_prev)
+                step_direction = grad + gamma * step_direction_prev
+            else:
+                step_direction = grad # if not using conjugate
+            
+            learning_rate = minimize(fun=lambda x: costfunction(guess - x * step_direction), x0=learning_rate).x  # noqa: B023
+            
+            if phaseonly==False:#mode == 'wholefield':
+                guess = guess - grad * learning_rate
+            elif phaseonly==True:#mode == 'phaseonly':
+                guess = real_to_complex(guess)
+                grad = real_to_complex(grad)
+                dPh = np.imag(grad * np.conjugate(guess))
+                phase = np.angle(guess) - learning_rate * dPh
+                guess = np.abs(guess) * np.exp(1j * phase)
+                guess = complex_to_real(guess)
+        final_guess = guess
+    else:
+        def callback(intermediate_result):
+            loss_history.append(intermediate_result.fun)
+        
+        start = datetime.now()  # noqa: DTZ005
+        result = minimize(costfunction, x0=initial_guess, method=method, jac=gradient, tol=tol, options=options, callback=callback)
+        end = datetime.now()  # noqa: DTZ005
+        if show:
+            print(result)
+            print(f"Method {method} took {end-start} to complete")
+        final_guess = result.x
+    
+    return hc.Field(fun_real_to_complex(final_guess), dpm.pupil_grid), loss_history
+
+def _nonlinear_reconstruction_zelfgemaakt(initial_guess, measurement, dpm, n_iter, method='steepest', phaseonly=False, mode='wholefield', show=False):
+    ''' 
+    Reconstruct an incoming electric field on a Diffraction Phase Microscope, using backpropagation
+    Two possible methods: steepest descent, or conjugate gradient
+    Can reconstruct either the entire electric field, or only the phase while keeping the input intensity constant
+    In:
+        initial_guess : Field
+        measurement : intensity
+        dpm : ScalarDPM
+    Out: 
+        guess: Field
+        loss_history: value of the loss function at each step
     '''
     if is_dpm_polarized(dpm):
         fun_real_to_complex = real_to_jones
@@ -146,73 +240,14 @@ def nonlinear_reconstruction(initial_guess, measurement, dpm, method='L-BFGS-B',
         I = np.abs(Eout)**2
         dI = -2 * weights * (measurement - I) # Gradient of cost function
         dEout = 2 * dI * Eout # Gradient of output electric field
-
-        # Ensure the mean phase is 0
-        # mask = (dpm.aperture != 0)
-        # corr = np.mean(np.angle(dEout)[mask])
-        # dEout = shift_phase(dEout, -corr)
-
         dEin = dpm.backward(hc.Wavefront(dEout, dpm.wavelength)).electric_field # Gradient of input electric field
         return fun_complex_to_real(dEin * ref_corr)
     
     loss_history = []
-    def callback(intermediate_result):
-        loss_history.append(intermediate_result.fun)
-    
-    start = datetime.now()  # noqa: DTZ005
-    result = minimize(costfunction, x0=initial_guess, method=method, jac=gradient, tol=tol, options=options, callback=callback)
-    end = datetime.now()  # noqa: DTZ005
-    if show:
-        print(result)
-        print(f"Method {method} took {end-start} to complete")
-    return hc.Field(fun_real_to_complex(result.x), dpm.pupil_grid), loss_history
-
-def nonlinear_reconstruction_zelfgemaakt(initial_guess, measurement, dpm, n_iter, method='steepest', phaseonly=False, mode='wholefield', show=False):
-    ''' 
-    Reconstruct an incoming electric field on a Diffraction Phase Microscope, using backpropagation
-    Two possible methods: steepest descent, or conjugate gradient
-    Can reconstruct either the entire electric field, or only the phase while keeping the input intensity constant
-    In:
-        initial_guess : Field
-        measurement : intensity
-        dpm : ScalarDPM
-    Out: 
-        guess: Field
-        errors: value of the loss function at each step
-    '''
-    if is_dpm_polarized(dpm):
-        fun_real_to_complex = real_to_jones
-        fun_complex_to_real = jones_to_real
-    else:
-        fun_real_to_complex = real_to_complex
-        fun_complex_to_real = complex_to_real
-    ref_in = referencewavefront(dpm)
-    ref_back = dpm.backward(dpm.forward(ref_in))
-    ref_corr = ref_in.electric_field / ref_back.electric_field
-
-    guess = fun_complex_to_real(initial_guess)
-    weights = np.ones_like(measurement)
-
-    def costfunction(guess):
-        guess = fun_real_to_complex(guess)
-        Eout = dpm.forward(hc.Wavefront(hc.Field(guess, dpm.pupil_grid), dpm.wavelength)).electric_field
-        I = np.abs(Eout)**2
-        J = weights * (measurement - I)**2
-        return np.sum(J)
-    
-    def gradient(guess):
-        guess = fun_real_to_complex(guess)
-        Eout = dpm.forward(hc.Wavefront(hc.Field(guess, dpm.pupil_grid), dpm.wavelength)).electric_field
-        I = np.abs(Eout)**2    
-        dI = -2 * weights * (measurement - I) # Gradient of cost function
-        dEout = 2 * dI * Eout # Gradient of output electric field
-        dEin = dpm.backward(hc.Wavefront(dEout, dpm.wavelength)).electric_field # Gradient of input electric field
-        return fun_complex_to_real(dEin * ref_corr)
-    
-    errors = []
     learning_rate = 1
     gamma = 0
 
+    guess = initial_guess
     grad_prev = gradient(guess) #grad
     step_direction_prev = grad_prev #grad
     
@@ -221,7 +256,7 @@ def nonlinear_reconstruction_zelfgemaakt(initial_guess, measurement, dpm, n_iter
         arr = tqdm(arr)
     for i in arr:
         J = costfunction(guess)
-        errors.append(J)
+        loss_history.append(J)
 
         grad = gradient(guess)
         if method=='conjugate':
@@ -242,134 +277,4 @@ def nonlinear_reconstruction_zelfgemaakt(initial_guess, measurement, dpm, n_iter
             guess = np.abs(guess) * np.exp(1j * phase)
             guess = complex_to_real(guess)
             
-    return hc.Field(fun_real_to_complex(guess), dpm.pupil_grid), errors
-
-def _nonlinear_reconstruction_scalar_zelfgemaakt(initial_guess, measurement, dpm, n_iter, method='conjugate', mode='wholefield'):
-    ''' 
-    Reconstruct an incoming electric field on a Diffraction Phase Microscope, using backpropagation
-    Two possible methods: steepest descent, or conjugate gradient
-    Can reconstruct either the entire electric field, or only the phase while keeping the input intensity constant
-    In:
-        initial_guess : Field
-        measurement : intensity
-        dpm : ScalarDPM
-    Out: 
-        guess: Field
-        errors: value of the loss function at each step
-    '''
-    ref_in = referencewavefront(dpm)
-    ref_back = dpm.backward(dpm.forward(ref_in))
-    ref_corr = ref_in.electric_field / ref_back.electric_field
-
-    guess = initial_guess
-    weights = np.ones_like(measurement)
-
-    def costfunction(guess):
-        Eout = dpm.forward(hc.Wavefront(guess, dpm.wavelength)).electric_field
-        I = np.abs(Eout)**2
-        J = weights * (measurement - I)**2
-        return np.sum(J)
-    
-    def gradient(guess):
-        Eout = dpm.forward(hc.Wavefront(guess, dpm.wavelength)).electric_field
-        I = np.abs(Eout)**2    
-        dI = -2 * weights * (measurement - I) # Gradient of cost function
-        dEout = 2 * dI * Eout # Gradient of output electric field
-        dEin = dpm.backward(hc.Wavefront(dEout, dpm.wavelength)).electric_field # Gradient of input electric field
-        return dEin * ref_corr
-    
-    errors = []
-    learning_rate = 1
-    gamma = 0
-
-    grad_prev = gradient(guess) #grad
-    step_direction_prev = grad_prev #grad
-    
-    for i in tqdm(range(1,n_iter+1)):
-        J = costfunction(guess)
-        errors.append(J)
-
-        grad = gradient(guess)
-        if method=='conjugate':
-            gamma = np.dot((grad - grad_prev), grad) / np.dot(grad_prev, grad_prev)
-            step_direction = grad + gamma * step_direction_prev
-        else:
-            step_direction = grad # if not using conjugate
-        
-        learning_rate = minimize(fun=lambda x: costfunction(guess - x * step_direction), x0=learning_rate).x  # noqa: B023
-
-        if mode == 'wholefield':
-            guess = guess - grad * learning_rate
-        elif mode == 'phaseonly':
-            dPh = np.imag(grad * np.conjugate(guess))
-            phase = np.angle(guess) - learning_rate * dPh
-            guess = np.abs(guess) * np.exp(1j * phase)
-            
-    return guess, errors
-
-def _nonlinear_reconstruction_polarization_zelfgemaakt(initial_guess, measurement, dpm, n_iter, method='conjugate', mode='wholefield', show=True):
-    '''
-    Reconstruct an incoming electric field on a Diffraction Phase Microscope, using backpropagation
-    Two possible methods: steepest descent, or conjugate gradient
-    Reconstructs the entire electric field
-    TODO: add option for reconstructing only the phase
-    In:
-        initial_guess : Field
-        measurement : intensity
-        dpm : PolarizationDPM
-    Out: 
-        guess: Field
-        errors: value of the loss function at each step
-    '''
-    ref_in = referencewavefront(dpm, polarized=True)
-    ref_back = dpm.backward(dpm.forward(ref_in))
-    ref_corr = ref_in.electric_field / ref_back.electric_field
-
-    guess = jones_to_real(initial_guess)
-    weights = np.ones_like(measurement)
-
-    def costfunction(guess):
-        guess = real_to_jones(guess)
-        Eout = dpm.forward(hc.Wavefront(hc.Field(guess, dpm.pupil_grid), dpm.wavelength)).electric_field
-        I = np.abs(Eout)**2
-        J = weights * (measurement - I)**2
-        return np.sum(J)
-
-    def gradient(guess):
-        guess = real_to_jones(guess)
-        Eout = dpm.forward(hc.Wavefront(hc.Field(guess, dpm.pupil_grid), dpm.wavelength)).electric_field
-        I = np.abs(Eout)**2
-        dI = -2 * weights * (measurement - I) # Gradient of cost function
-        dEout = 2 * dI * Eout # Gradient of output electric field
-        dEin = dpm.backward(hc.Wavefront(dEout, dpm.wavelength)).electric_field # Gradient of input electric field
-        return jones_to_real(dEin * ref_corr)
-
-    errors = []
-    learning_rate = 1
-    gamma = 0
-
-    grad_prev = gradient(guess) #grad
-    step_direction_prev = grad_prev #grad
-    
-    for i in tqdm(range(1,n_iter+1)):
-        J = costfunction(guess)
-        errors.append(J)
-
-        grad = gradient(guess)
-        if method=='conjugate':
-            gamma = np.dot((grad - grad_prev), grad) / np.dot(grad_prev, grad_prev)
-            step_direction = grad + gamma * step_direction_prev
-        else:
-            step_direction = grad # if not using conjugate
-        
-        learning_rate = minimize(fun=lambda x: costfunction(guess - x * step_direction), x0=learning_rate).x  # noqa: B023
-
-        if mode == 'wholefield':
-            guess = guess - grad * learning_rate
-        # elif mode == 'phaseonly':
-        #     dPh = np.imag(grad * np.conjugate(guess))
-        #     phase = np.angle(guess) - learning_rate * dPh
-        #     guess = np.abs(guess) * np.exp(1j * phase)
-
-    guess = hc.Field(real_to_jones(guess), dpm.pupil_grid)
-    return guess, errors
+    return hc.Field(fun_real_to_complex(guess), dpm.pupil_grid), loss_history
