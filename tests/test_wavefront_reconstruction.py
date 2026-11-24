@@ -144,6 +144,6 @@ def test_nonlinear_reconstruction(show=False):
 
 if __name__ == "__main__":
     # test_fourier_reconstruction(show=True)
-    test_fourier_reconstruction_with_phase_correction(show=True)
+    # test_fourier_reconstruction_with_phase_correction(show=True)
     # test_nonlinear_reconstruction_zelfgemaakt(show=True)
-    # test_nonlinear_reconstruction(show=True)
+    test_nonlinear_reconstruction(show=True)
