@@ -10,6 +10,7 @@ from functions import (
     complex_to_real,
     is_dpm_polarized,
     jones_to_real,
+    make_mean_phase_0,
     real_to_complex,
     real_to_jones,
     referencewavefront,
@@ -101,7 +102,8 @@ def fourier_reconstruction_with_phase_correction(interferogram, dpm, phaseshift=
     for i in range(len(field)):
         if np.abs(field[i]) == 0.:
             field[i] = 0+0j
-    return field
+    print(np.mean(np.angle(field)))
+    return make_mean_phase_0(field, dpm)
 
 def nonlinear_reconstruction(initial_guess, measurement, dpm, method='L-BFGS-B', mode='wholefield', show=True, tol=None, options=None):
     '''
@@ -144,6 +146,12 @@ def nonlinear_reconstruction(initial_guess, measurement, dpm, method='L-BFGS-B',
         I = np.abs(Eout)**2
         dI = -2 * weights * (measurement - I) # Gradient of cost function
         dEout = 2 * dI * Eout # Gradient of output electric field
+
+        # Ensure the mean phase is 0
+        # mask = (dpm.aperture != 0)
+        # corr = np.mean(np.angle(dEout)[mask])
+        # dEout = shift_phase(dEout, -corr)
+
         dEin = dpm.backward(hc.Wavefront(dEout, dpm.wavelength)).electric_field # Gradient of input electric field
         return fun_complex_to_real(dEin * ref_corr)
     
@@ -159,7 +167,7 @@ def nonlinear_reconstruction(initial_guess, measurement, dpm, method='L-BFGS-B',
         print(f"Method {method} took {end-start} to complete")
     return hc.Field(fun_real_to_complex(result.x), dpm.pupil_grid), loss_history
 
-def nonlinear_reconstruction_zelfgemaakt(initial_guess, measurement, dpm, n_iter, method='steepest', mode='wholefield', show=False):
+def nonlinear_reconstruction_zelfgemaakt(initial_guess, measurement, dpm, n_iter, method='steepest', phaseonly=False, mode='wholefield', show=False):
     ''' 
     Reconstruct an incoming electric field on a Diffraction Phase Microscope, using backpropagation
     Two possible methods: steepest descent, or conjugate gradient
@@ -223,17 +231,16 @@ def nonlinear_reconstruction_zelfgemaakt(initial_guess, measurement, dpm, n_iter
             step_direction = grad # if not using conjugate
         
         learning_rate = minimize(fun=lambda x: costfunction(guess - x * step_direction), x0=learning_rate).x  # noqa: B023
-
-        if mode == 'wholefield':
+        
+        if phaseonly==False:#mode == 'wholefield':
             guess = guess - grad * learning_rate
-        elif mode == 'phaseonly':
+        elif phaseonly==True:#mode == 'phaseonly':
             guess = real_to_complex(guess)
             grad = real_to_complex(grad)
             dPh = np.imag(grad * np.conjugate(guess))
             phase = np.angle(guess) - learning_rate * dPh
             guess = np.abs(guess) * np.exp(1j * phase)
             guess = complex_to_real(guess)
-        # imshow_amplitude_and_phase(hc.Field(fun_real_to_complex(guess), dpm.pupil_grid))
             
     return hc.Field(fun_real_to_complex(guess), dpm.pupil_grid), errors
 

@@ -68,7 +68,9 @@ def test_fourier_reconstruction_with_phase_correction(show=False):
             assert abs(np.abs(rms(wf_in.electric_field - field)) - 0.) < 1e-15 # getal invullen als hij met polarisatie werkt
         else:
             print(np.abs(rms(wf_in.electric_field - field)))
-            assert abs(np.abs(rms(wf_in.electric_field - field)) - 0.26215773521847946) < 1e-15 # was 0.26199024403234195
+            assert abs(np.abs(rms(wf_in.electric_field - field)) - 0.2621404538545736) < 1e-15
+            print(np.mean(np.angle(field)))
+            assert np.mean(np.angle(field)) < 1e-16
         
 
 def test_nonlinear_reconstruction_zelfgemaakt(show=False):
@@ -82,8 +84,8 @@ def test_nonlinear_reconstruction_zelfgemaakt(show=False):
         guess_phaseonly = np.abs(wf_in.electric_field) * np.exp(1j * np.angle(first_guess))
         first_guess = guess_phaseonly
         n_iter = 5
-        result_steep_field, errors_steep_field = nonlinear_reconstruction_zelfgemaakt(first_guess, wf_out.intensity, dpm, n_iter, method='steepest', mode='wholefield')
-        result_steep_phase, errors_steep_phase = nonlinear_reconstruction_zelfgemaakt(guess_phaseonly, wf_out.intensity, dpm, n_iter, method='steepest', mode='phaseonly')
+        result_steep_field, errors_steep_field = nonlinear_reconstruction_zelfgemaakt(first_guess, wf_out.intensity, dpm, n_iter, method='steepest', phaseonly=False)
+        result_steep_phase, errors_steep_phase = nonlinear_reconstruction_zelfgemaakt(guess_phaseonly, wf_out.intensity, dpm, n_iter, method='steepest', phaseonly=True)
 
         if show:
             imshow_amplitude_and_phase(result_steep_field, title=f'steepest descent, whole field ({n_iter} iterations)')
@@ -141,7 +143,7 @@ def test_nonlinear_reconstruction(show=False):
         
 
 if __name__ == "__main__":
-    test_fourier_reconstruction(show=True)
+    # test_fourier_reconstruction(show=True)
     test_fourier_reconstruction_with_phase_correction(show=True)
-    test_nonlinear_reconstruction_zelfgemaakt(show=True)
-    test_nonlinear_reconstruction(show=True)
+    # test_nonlinear_reconstruction_zelfgemaakt(show=True)
+    # test_nonlinear_reconstruction(show=True)
