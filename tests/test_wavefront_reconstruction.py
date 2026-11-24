@@ -18,29 +18,7 @@ from plotting_functions import (
 from wavefront_reconstruction import *
 
 
-def test_fourier_reconstruction(show=False):    
-    for polarized in [False, True]:
-        dpm = make_dpm(polarization=polarized)
-        wf_in = letterwavefront(dpm)
-        
-        wf_out_reference = dpm.forward(referencewavefront(dpm))
-        wf_out = dpm.forward(wf_in)
-        wf_out_netjes = wf_out.intensity #- wf_out_reference.intensity
-        wf_reconstructed = fourier_reconstruction(wf_out_netjes, dpm, show=False)
-        
-        if show:
-            imshow_before_after(wf_in, wf_reconstructed, imshow_real_imaginary, title="Reconstructed wavefront using Fourier transform")
-            imshow_before_after(wf_in, wf_reconstructed, title="Reconstructed wavefront using Fourier transform")
-
-        # If these fail, something has changed in the reconstruction
-        if polarized:
-            print(np.abs(rms(wf_in.electric_field - wf_reconstructed)))
-            assert abs(np.abs(rms(wf_in.electric_field - wf_reconstructed)) - 0.2706646598498331) < 1e-15
-        else:
-            print(np.abs(rms(wf_in.electric_field - wf_reconstructed)))
-            assert abs(np.abs(rms(wf_in.electric_field - wf_reconstructed)) - 0.2631021945803857) < 1e-15
-
-def test_fourier_reconstruction_with_phase_correction(show=False):
+def test_fourier_reconstruction(show=False):
     for polarized in [False]:
         dpm = make_dpm(polarization=polarized)
 
@@ -51,7 +29,7 @@ def test_fourier_reconstruction_with_phase_correction(show=False):
         wf_out_netjes = wf_out.intensity #- wf_ref_out.intensity
 
         phaseshift = 0
-        field = fourier_reconstruction_with_phase_correction(wf_out_netjes, dpm)
+        field = fourier_reconstruction(wf_out_netjes, dpm)
         wf_reconstructed_phaseshift = hc.Wavefront(field, dpm.wavelength)
         
         if show:
@@ -119,6 +97,5 @@ def test_nonlinear_reconstruction(show=False):
 
 if __name__ == "__main__":
     # test_fourier_reconstruction(show=True)
-    # test_fourier_reconstruction_with_phase_correction(show=True)
     # test_nonlinear_reconstruction_zelfgemaakt(show=True)
     test_nonlinear_reconstruction(show=True)

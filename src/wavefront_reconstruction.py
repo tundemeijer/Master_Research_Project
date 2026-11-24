@@ -18,7 +18,7 @@ from functions import (
 )
 
 
-def fourier_reconstruction(interferogram, dpm, offset_sign=None, show=False):
+def _fourier_reconstruction_no_phase_correction(interferogram, dpm, offset_sign=None, show=False):
     '''
     In:
         interferogram  --  Field
@@ -83,7 +83,7 @@ def fourier_reconstruction(interferogram, dpm, offset_sign=None, show=False):
         return hc.Field([field_x.flatten(), field_y.flatten()], dpm.pupil_grid)
     return hc.Field(field_y.flatten(), dpm.pupil_grid)
 
-def fourier_reconstruction_with_phase_correction(interferogram, dpm, phaseshift=0, offset_sign=None, show=False):
+def fourier_reconstruction(interferogram, dpm, phaseshift=0, offset_sign=None, show=False):
     '''
     In: 
         interferogram -- science image (Field or ndarray)
@@ -92,9 +92,9 @@ def fourier_reconstruction_with_phase_correction(interferogram, dpm, phaseshift=
         Field
     '''
     reference = dpm.forward(referencewavefront(dpm)).intensity
-    reconstructed = fourier_reconstruction(interferogram, 
+    reconstructed = _fourier_reconstruction_no_phase_correction(interferogram, 
                                         dpm, offset_sign, show)
-    ref_reconstructed = fourier_reconstruction(reference, 
+    ref_reconstructed = _fourier_reconstruction_no_phase_correction(reference, 
                                         dpm, offset_sign, show)
     phasediff = wrap_phase(np.angle(reconstructed) - np.angle(ref_reconstructed))
     field = np.abs(reconstructed) * np.exp(1j*(phasediff+phaseshift)) * dpm.aperture
@@ -104,6 +104,9 @@ def fourier_reconstruction_with_phase_correction(interferogram, dpm, phaseshift=
             field[i] = 0+0j
     print(np.mean(np.angle(field)))
     return make_mean_phase_0(field, dpm)
+
+def fourier_reconstruction_with_phase_correction(interferogram, dpm, phaseshift=0, offset_sign=None, show=False):
+    return fourier_reconstruction(interferogram, dpm, phaseshift, offset_sign, show)
 
 def nonlinear_reconstruction(initial_guess, measurement, dpm, method='L-BFGS-B', phaseonly=False, show=True, tol=None, options=None):
     '''
