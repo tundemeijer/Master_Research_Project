@@ -45,17 +45,18 @@ def get_suptitle_filename(dpm):
     filename += f"fsd={str_factor_spatialfilter_diameter}_"
 
     str_factor_period_pixelpitch = f"{(dpm.grating.period/dpm.pupil_grid.delta[0]):.2f}"
-    suptitle += f"\nfactor_period_pixelpitch={str_factor_period_pixelpitch}"
     filename += f"fpp={str_factor_period_pixelpitch}_"
 
     str_pinhole_location = dpm.pinhole_location
-    suptitle += f"     |     pinhole location={str_pinhole_location}"
     filename += f"pinhole_location={str_pinhole_location}_"
 
     str_gamma = f"{dpm.gamma:.1f}"
-    suptitle += f"gamma={str_gamma}"
+    suptitle += f"     |     gamma={str_gamma}"
     filename += f"gamma={str_gamma}_"
-
+    
+    suptitle += f"\nfactor_period_pixelpitch={str_factor_period_pixelpitch}"
+    suptitle += f"     |     pinhole location={str_pinhole_location}"
+    
     return suptitle, filename
 
 def txt_to_wf(filename, dpm):
@@ -66,10 +67,18 @@ def txt_to_wf(filename, dpm):
         wf = hc.Wavefront(hc.Field(file, dpm.pupil_grid), dpm.wavelength)
         return wf
     else:
-        print(f"File {full_path} not found. Folder 'data' contains the following files for this DPM:")
-        files = Path.cwd().rglob(f'data/*{filename_dpm[:-10]}*') # de [:-10] is tijdelijk! want voor de oude data zit er geen gamma in de naam
+        print(f"File {full_path} not found.")
+        # print("Folder 'data' contains the following files for this DPM:")
+        # files = Path.cwd().rglob(f'data/*{filename_dpm[:-10]}*') # de [:-10] is tijdelijk! want voor de oude data zit er geen gamma in de naam
+        # for f in files:
+        #     print(f.name)
+        print()
+        print("Folder 'data' contains the following matching files for different DPMs:")
+        files = Path.cwd().rglob(f'data/*{filename[9:]}*')
         for f in files:
             print(f.name)
+        raise ValueError ("File not found")
+        
 
 def wf_to_txt(wf, filename, dpm):
     _suptitle, filename_dpm = get_suptitle_filename(dpm)

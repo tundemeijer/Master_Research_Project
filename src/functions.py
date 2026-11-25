@@ -108,6 +108,8 @@ def make_mean_phase_0(field, dpm=None):
             corr = np.mean(phase[mask])
             field.electric_field = shift_phase(field.electric_field, -corr)
             return field
+    else:
+        raise TypeError ("Input must be either OldStyleField or Wavefront")
 
 
 def scale_phase(wf, desired_rms):

@@ -28,14 +28,13 @@ def test_fourier_reconstruction(show=False):
         wf_out = dpm.forward(wf_in)
         wf_out_netjes = wf_out.intensity #- wf_ref_out.intensity
 
-        phaseshift = 0
-        field = fourier_reconstruction(wf_out_netjes, dpm)
-        wf_reconstructed_phaseshift = hc.Wavefront(field, dpm.wavelength)
+        wf_rec = fourier_reconstruction(wf_out_netjes, dpm)
+        field = wf_rec.electric_field
         
         if show:
-            imshow_before_after(wf_in, wf_reconstructed_phaseshift, vmaxp=np.pi, title=f"Reconstructed wavefront with phase shifted by {phaseshift}")
-            imshow_before_after(wf_in, wf_reconstructed_phaseshift, imshow_real_imaginary, vmaxp=np.pi, title=f"Reconstructed wavefront with phase shifted by {phaseshift}")
-            imshow_before_after(wf_in, wf_reconstructed_phaseshift, imshow_stokes_vector, vmaxp=np.pi, title=f"Reconstructed wavefront with phase shifted by {phaseshift}")
+            imshow_before_after(wf_in, wf_rec, vmaxp=np.pi, title="Reconstructed wavefront")
+            imshow_before_after(wf_in, wf_rec, imshow_real_imaginary, vmaxp=np.pi, title="Reconstructed wavefront")
+            imshow_before_after(wf_in, wf_rec, imshow_stokes_vector, vmaxp=np.pi, title="Reconstructed wavefront")
             # imshow_stokes_vector(hc.QuarterWavePlate(np.pi/4)(wf_reconstructed_phaseshift), title="Reconstructed wavefront with QuarterWavePlate(np.pi/4)")
             # imshow_amplitude_and_phase(hc.QuarterWavePlate(np.pi/4)(wf_reconstructed_phaseshift), title="Reconstructed wavefront with QuarterWavePlate(np.pi/4)", filename=f"images/{today()}_nonlinear_reconstruction_polarization_qwp.png")
             # imshow_real_imaginary(hc.QuarterWavePlate(np.pi/4)(wf_reconstructed_phaseshift), title="Reconstructed wavefront with QuarterWavePlate(np.pi/4)", filename=f"images/{today()}_nonlinear_reconstruction_polarization_qwp_RI.png")
@@ -63,39 +62,39 @@ def test_nonlinear_reconstruction(show=False):
         methods = ['steepest', 'L-BFGS-B']
         for method in methods:
             options = {'maxiter':maxiter, 'disp':True}#, 'return_all':True}
-            result, loss_history = nonlinear_reconstruction(guess, wf_out.intensity, dpm, method=method, show=show, options=options)
+            wf_rec, loss_history = nonlinear_reconstruction(guess, wf_out.intensity, dpm, method=method, show=show, options=options)
             
             if show:
-                imshow_before_after(wf_in, result, title=f"Nonlinear reconstruction, with method {method} and {maxiter} iterations")
-                imshow_before_after(wf_in, result, imshow_real_imaginary, title=f"Nonlinear reconstruction, with method {method} and {maxiter} iterations")
+                imshow_before_after(wf_in, wf_rec, title=f"Nonlinear reconstruction, with method {method} and {maxiter} iterations")
+                imshow_before_after(wf_in, wf_rec, imshow_real_imaginary, title=f"Nonlinear reconstruction, with method {method} and {maxiter} iterations")
                 
-                plt.plot(loss_history, label=method)
+                plt.plot(loss_history)
                 plt.yscale('log')
                 plt.xlabel('iterations')
                 plt.ylabel('loss function')
-                plt.legend()
                 plt.show()
             
             if method == 'steepest':
                 # If these fail, something has changed in the reconstruction
                 if polarized:
-                    assert abs(np.abs(rms(wf_in.electric_field - result)) - 0.) < 1e-15 # getal invullen als hij met polarisatie werkt
+                    assert abs(np.abs(rms(wf_in.electric_field - wf_rec.electric_field)) - 0.) < 1e-15 # getal invullen als hij met polarisatie werkt
                 else:
-                    assert abs(np.abs(rms(wf_in.electric_field - result)) - 0.16222618420535226) < 1e-15
-                    assert abs(sum(loss_history) - 498.8101465282501) < 1e-15
+                    print(np.abs(rms(wf_in.electric_field - wf_rec.electric_field)))
+                    print(sum(loss_history))
+                    assert abs(np.abs(rms(wf_in.electric_field - wf_rec.electric_field)) - 0.16237233928353584) < 1e-15
+                    assert abs(sum(loss_history) - 498.80885878710006) < 1e-15
         
             if method == 'L-BFGS-B':
                 # If these fail, something has changed in the reconstruction
                 if polarized:
-                    assert abs(np.abs(rms(wf_in.electric_field - result)) - 0.) < 1e-15 # getal invullen als hij met polarisatie werkt
+                    assert abs(np.abs(rms(wf_in.electric_field - wf_rec.electric_field)) - 0.) < 1e-15 # getal invullen als hij met polarisatie werkt
                 else:
-                    print(np.abs(rms(wf_in.electric_field - result)))
+                    print(np.abs(rms(wf_in.electric_field - wf_rec.electric_field)))
                     print(sum(loss_history))
-                    assert abs(np.abs(rms(wf_in.electric_field - result)) - 0.18010722735043944) < 1e-15 # was 0.17960615318820344
-                    assert abs(sum(loss_history) - 514.6181618015448) < 1e-15 # was 3899.60155323952
+                    assert abs(np.abs(rms(wf_in.electric_field - wf_rec.electric_field)) - 0.1799139253296852) < 1e-15 
+                    assert abs(sum(loss_history) - 514.6152519767259) < 1e-15 
 
 
 if __name__ == "__main__":
-    # test_fourier_reconstruction(show=True)
-    # test_nonlinear_reconstruction_zelfgemaakt(show=True)
+    test_fourier_reconstruction(show=True)
     test_nonlinear_reconstruction(show=True)

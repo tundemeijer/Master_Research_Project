@@ -102,8 +102,7 @@ def fourier_reconstruction(interferogram, dpm, phaseshift=0, offset_sign=None, s
     for i in range(len(field)):
         if np.abs(field[i]) == 0.:
             field[i] = 0+0j
-    print(np.mean(np.angle(field)))
-    return make_mean_phase_0(field, dpm)
+    return hc.Wavefront(make_mean_phase_0(field, dpm), dpm.pupil_grid)
 
 def fourier_reconstruction_with_phase_correction(interferogram, dpm, phaseshift=0, offset_sign=None, show=False):
     return fourier_reconstruction(interferogram, dpm, phaseshift, offset_sign, show)
@@ -134,24 +133,31 @@ def nonlinear_reconstruction(initial_guess, measurement, dpm, method='L-BFGS-B',
     ref_in = referencewavefront(dpm)
     ref_back = dpm.backward(dpm.forward(ref_in))
     ref_corr = ref_in.electric_field / ref_back.electric_field
+    ref_corr = make_mean_phase_0(ref_corr, dpm) # !!!
 
     initial_guess = fun_complex_to_real(initial_guess)
     weights = np.ones_like(measurement)
 
     def costfunction(guess):
         guess = fun_real_to_complex(guess)
-        Eout = dpm.forward(hc.Wavefront(hc.Field(guess, dpm.pupil_grid), dpm.wavelength)).electric_field
+        guess = hc.Wavefront(hc.Field(guess, dpm.pupil_grid), dpm.wavelength)
+        guess = make_mean_phase_0(guess, dpm) # !!!
+        Eout = dpm.forward(guess).electric_field
         I = np.abs(Eout)**2
         J = weights * (measurement - I)**2
         return np.sum(J)
 
     def gradient(guess):
         guess = fun_real_to_complex(guess)
-        Eout = dpm.forward(hc.Wavefront(hc.Field(guess, dpm.pupil_grid), dpm.wavelength)).electric_field
+        guess = hc.Wavefront(hc.Field(guess, dpm.pupil_grid), dpm.wavelength)
+        guess = make_mean_phase_0(guess, dpm) # !!!
+        Eout = dpm.forward(guess).electric_field
+        Eout = make_mean_phase_0(Eout, dpm) # !!!
         I = np.abs(Eout)**2
         dI = -2 * weights * (measurement - I) # Gradient of cost function
         dEout = 2 * dI * Eout # Gradient of output electric field
         dEin = dpm.backward(hc.Wavefront(dEout, dpm.wavelength)).electric_field # Gradient of input electric field
+        dEin = make_mean_phase_0(dEin, dpm) # !!!
         return fun_complex_to_real(dEin * ref_corr)
     
     loss_history = []
@@ -180,9 +186,9 @@ def nonlinear_reconstruction(initial_guess, measurement, dpm, method='L-BFGS-B',
             
             learning_rate = minimize(fun=lambda x: costfunction(guess - x * step_direction), x0=learning_rate).x  # noqa: B023
             
-            if phaseonly==False:#mode == 'wholefield':
+            if phaseonly==False:
                 guess = guess - grad * learning_rate
-            elif phaseonly==True:#mode == 'phaseonly':
+            elif phaseonly==True:
                 guess = real_to_complex(guess)
                 grad = real_to_complex(grad)
                 dPh = np.imag(grad * np.conjugate(guess))
@@ -202,7 +208,7 @@ def nonlinear_reconstruction(initial_guess, measurement, dpm, method='L-BFGS-B',
             print(f"Method {method} took {end-start} to complete")
         final_guess = result.x
     
-    return hc.Field(fun_real_to_complex(final_guess), dpm.pupil_grid), loss_history
+    return hc.Wavefront(hc.Field(fun_real_to_complex(final_guess), dpm.pupil_grid)), loss_history
 
 def _nonlinear_reconstruction_zelfgemaakt(initial_guess, measurement, dpm, n_iter, method='steepest', phaseonly=False, mode='wholefield', show=False):
     ''' 
