@@ -65,6 +65,6 @@ def test_scan_dpm(show=False):
 
 if __name__ == "__main__":
     # test_polarizationdpm(show=True)
-    # test_scalardpm(show=True)
+    test_scalardpm(show=True)
     # test_scan_dpm(show=True)
-    test_hele_dpm_doorlichten(show=True)
+    # test_hele_dpm_doorlichten(show=True)

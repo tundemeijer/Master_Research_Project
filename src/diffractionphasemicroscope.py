@@ -16,15 +16,19 @@ class PolarizationDPM:
 
     def __init__(self, dims_pupilgrid, extent_pupilgrid,
                           dims_focalgrid, extent_focalgrid, f1, f2,
-                          grating_period, grating_amplitude,
+                          grating_period, grating_amplitude, grating_profile,
                           hole_diameter_side, hole_diameter_center, 
                           hole_spacing, wavelength,
                           oversampling=4):
+        valid_grating_profiles = {"sine", "binary"}
+        if grating_profile not in valid_grating_profiles:
+            raise ValueError (f"grating_profile must be one of {valid_grating_profiles}, not {grating_profile}")
+
         self.wavelength = wavelength
         self.oversampling = oversampling
         self.make_optical_elements(dims_pupilgrid, extent_pupilgrid,
                           dims_focalgrid, extent_focalgrid, f1, f2,
-                          grating_period, grating_amplitude,
+                          grating_period, grating_amplitude, grating_profile,
                           hole_diameter_side, hole_diameter_center, 
                           hole_spacing)
         self.pixelpitch_pupil = self.pupil_grid.delta
@@ -32,7 +36,7 @@ class PolarizationDPM:
 
     def make_optical_elements(self, dims_pupilgrid, extent_pupilgrid,
                           dims_focalgrid, extent_focalgrid, f1, f2,
-                          grating_period, grating_amplitude,
+                          grating_period, grating_amplitude, grating_profile,
                           hole_diameter_side, hole_diameter_center, 
                           hole_spacing):
 
@@ -54,9 +58,19 @@ class PolarizationDPM:
         self.circsplit = hc.CircularPolarizingBeamSplitter(wavelength=self.wavelength)
 
         # Maak de grating
-        self.grating_L = hc.PhaseGrating(grating_period, grating_amplitude, orientation=0)
-        self.grating_R = hc.PhaseGrating(grating_period, grating_amplitude, orientation=np.pi*.5)
-        self.grating = self.grating_L
+        if grating_profile == 'sine':
+            self.grating_L = hc.PhaseGrating(grating_period, grating_amplitude, orientation=0)
+            self.grating_R = hc.PhaseGrating(grating_period, grating_amplitude, orientation=np.pi*.5)
+            self.grating = self.grating_L
+        elif grating_profile == 'binary':
+            grating_phase_L = hc.Field(grating_amplitude * np.sin(np.sin(2 * np.pi * 1/grating_period * self.pupil_grid.y)), self.pupil_grid)
+            self.grating_L = hc.PhaseApodizer(grating_phase_L)
+            self.grating_L.period = grating_period
+            self.grating_L._grating_amplitude = grating_amplitude
+            grating_phase_R = hc.Field(grating_amplitude * np.sin(np.sin(2 * np.pi * 1/grating_period * self.pupil_grid.x)), self.pupil_grid)
+            self.grating_R = hc.PhaseApodizer(grating_phase_R)
+            self.grating_R.period = grating_period
+            self.grating_R._grating_amplitude = grating_amplitude
         # Deze kan veranderd worden
 
         # Pinhole and spatial filter
@@ -123,21 +137,25 @@ class ScalarDPM:
 
     def __init__(self, dims_pupilgrid, extent_pupilgrid,
                           dims_focalgrid, extent_focalgrid, f1, f2,
-                          grating_period, grating_amplitude,
+                          grating_period, grating_amplitude, grating_profile,
                           hole_diameter_side, hole_diameter_center, 
                           hole_spacing, wavelength,
                           oversampling=4):
+        valid_grating_profiles = {"sine", "binary"}
+        if grating_profile not in valid_grating_profiles:
+            raise ValueError (f"grating_profile must be one of {valid_grating_profiles}, not {grating_profile}")
+
         self.wavelength = wavelength
         self.oversampling = oversampling
         self.make_optical_elements(dims_pupilgrid, extent_pupilgrid,
                           dims_focalgrid, extent_focalgrid, f1, f2,
-                          grating_period, grating_amplitude,
+                          grating_period, grating_amplitude, grating_profile,
                           hole_diameter_side, hole_diameter_center, 
                           hole_spacing)
-
+        
     def make_optical_elements(self, dims_pupilgrid, extent_pupilgrid,
                           dims_focalgrid, extent_focalgrid, f1, f2,
-                          grating_period, grating_amplitude,
+                          grating_period, grating_amplitude, grating_profile,
                           hole_diameter_side, hole_diameter_center, 
                           hole_spacing):
 
@@ -156,7 +174,13 @@ class ScalarDPM:
         # Deze kunnen veranderd worden
 
         # Maak de grating
-        self.grating = hc.PhaseGrating(grating_period, grating_amplitude, orientation=0)
+        if grating_profile == 'sine':
+            self.grating = hc.PhaseGrating(grating_period, grating_amplitude, orientation=0)
+        elif grating_profile == 'binary':
+            grating_phase = hc.Field(grating_amplitude * np.sin(np.sin(2 * np.pi * 1/grating_period * self.pupil_grid.y)), self.pupil_grid)
+            self.grating = hc.PhaseApodizer(grating_phase)
+            self.grating.period = grating_period
+            self.grating._grating_amplitude = grating_amplitude
         # Deze kan veranderd worden
 
         # Pinhole and spatial filter
@@ -191,7 +215,7 @@ class ScalarDPM:
         return wf_in
 
 
-def make_dpm(wavelength=1e-6, grating_period=42e-6, grating_amplitude=1, 
+def make_dpm(wavelength=1e-6, grating_period=42e-6, grating_amplitude=1, grating_profile='sine',
             focal_length=.05, extent_pupilgrid=3000e-6,
             factor_spatialfilter_diameter=0.6,
             gamma=4, factor_period_pixelpitch=5.88,
@@ -232,13 +256,13 @@ def make_dpm(wavelength=1e-6, grating_period=42e-6, grating_amplitude=1,
     if polarization==True:
         dpm = PolarizationDPM(dims_pupilgrid, extent_pupilgrid,
                             dims_focalgrid, extent_focalgrid, f1, f2,
-                            grating_period, grating_amplitude,
+                            grating_period, grating_amplitude, grating_profile,
                             hole_diameter_side, hole_diameter_center, 
                             hole_spacing, wavelength)
     elif polarization==False:
         dpm = ScalarDPM(dims_pupilgrid, extent_pupilgrid,
                             dims_focalgrid, extent_focalgrid, f1, f2,
-                            grating_period, grating_amplitude,
+                            grating_period, grating_amplitude, grating_profile,
                             hole_diameter_side, hole_diameter_center, 
                             hole_spacing, wavelength)
     dpm.pinhole_location = pinhole_location
