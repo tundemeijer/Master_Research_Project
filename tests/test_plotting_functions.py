@@ -152,9 +152,10 @@ def test_imshow_before_after():
         imshow_before_after(wf, wf, fun, vmin=0.1, vmax=1.2, vmaxp=np.pi)
 
 if __name__ == "__main__":
-    test_imshow_stokes_vector()
-    test_imshow_jones_vector()
-    test_imshow_real_imaginary()
-    test_imshow_amplitude_and_phase()
-    test_deduce_polarization_from_array()
-    test_imshow_before_after()
+    print(get_suptitle_filename(make_dpm())[0])
+    # test_imshow_stokes_vector()
+    # test_imshow_jones_vector()
+    # test_imshow_real_imaginary()
+    # test_imshow_amplitude_and_phase()
+    # test_deduce_polarization_from_array()
+    # test_imshow_before_after()

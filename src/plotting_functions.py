@@ -32,6 +32,10 @@ def get_suptitle_filename(dpm):
     suptitle += f"     |     grating amplitude={str_amplitude} um"
     filename += f"amp={str_amplitude}_"
 
+    str_profile = f"{dpm.grating_profile}"
+    suptitle += f"     |     grating profile={str_profile}"
+    filename += f"pf={str_profile}_"
+
     str_focallength = f"{(dpm.lens1.focal_length):.2f}"
     suptitle += f"\nfocal length={str_focallength} um"
     filename += f"f={str_focallength}_"

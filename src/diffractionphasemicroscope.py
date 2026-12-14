@@ -71,6 +71,7 @@ class PolarizationDPM:
             self.grating_R = hc.PhaseApodizer(grating_phase_R)
             self.grating_R.period = grating_period
             self.grating_R._grating_amplitude = grating_amplitude
+        self.grating_profile = grating_profile
         # Deze kan veranderd worden
 
         # Pinhole and spatial filter
@@ -181,6 +182,7 @@ class ScalarDPM:
             self.grating = hc.PhaseApodizer(grating_phase)
             self.grating.period = grating_period
             self.grating._grating_amplitude = grating_amplitude
+        self.grating_profile = grating_profile
         # Deze kan veranderd worden
 
         # Pinhole and spatial filter
