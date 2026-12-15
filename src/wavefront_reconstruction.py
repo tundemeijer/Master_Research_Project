@@ -107,7 +107,8 @@ def fourier_reconstruction(interferogram, dpm, phaseshift=0, offset_sign=None, s
 def fourier_reconstruction_with_phase_correction(interferogram, dpm, phaseshift=0, offset_sign=None, show=False):
     return fourier_reconstruction(interferogram, dpm, phaseshift, offset_sign, show)
 
-def nonlinear_reconstruction(initial_guess, measurement, dpm, method='L-BFGS-B', phaseonly=False, show=True, tol=None, options=None):
+def nonlinear_reconstruction(initial_guess, measurement, dpm, method='L-BFGS-B', 
+        phaseonly=False, show=True, tol=None, options=None, use_reference=False):
     '''
     Reconstruct an incoming electric field on a Diffraction Phase Microscope, using backpropagation
     Reconstructs the entire electric field
@@ -130,11 +131,14 @@ def nonlinear_reconstruction(initial_guess, measurement, dpm, method='L-BFGS-B',
     else:
         fun_real_to_complex = real_to_complex
         fun_complex_to_real = complex_to_real
-    ref_in = referencewavefront(dpm)
-    ref_back = dpm.backward(dpm.forward(ref_in))
-    ref_corr = ref_in.electric_field / ref_back.electric_field
-    ref_corr = make_mean_phase_0(ref_corr, dpm) # !!!
     amplitude = np.abs(initial_guess)
+    if use_reference:
+        ref_in = referencewavefront(dpm)
+        ref_back = dpm.backward(dpm.forward(ref_in))
+        ref_corr = ref_in.electric_field / ref_back.electric_field
+        ref_corr = make_mean_phase_0(ref_corr, dpm) # !!!
+    else:
+        ref_corr = 1#referencewavefront(dpm).electric_field
 
     def costfunction_field(guess):
         guess = fun_real_to_complex(guess)
@@ -166,21 +170,26 @@ def nonlinear_reconstruction(initial_guess, measurement, dpm, method='L-BFGS-B',
         dEin = dpm.backward(hc.Wavefront(dEout, dpm.wavelength)).electric_field # Gradient of input electric field
         dEin *= dpm.aperture
         dEin = make_mean_phase_0(dEin, dpm) # !!!
-        return fun_complex_to_real(dEin)# * ref_corr)
+        return fun_complex_to_real(dEin * ref_corr)
     
     def gradient_phase(guess):
         phase_est = guess
 
         wf_est = hc.Wavefront(amplitude * np.exp(1j * phase_est), dpm.wavelength)
+        wf_est = make_mean_phase_0(wf_est, dpm) # !!!
         wf_est_out = dpm.forward(wf_est)
+        wf_est_out = make_mean_phase_0(wf_est_out, dpm) # !!!
 
         dI = 2 * weights * (wf_est_out.intensity - measurement)
         dEout = hc.Wavefront(2 * dI * wf_est_out.electric_field, dpm.wavelength)
         dEin = dpm.backward(dEout)
         dEin.electric_field *= dpm.aperture
+        dEin = make_mean_phase_0(dEin, dpm) # !!!
+        dEin.electric_field *= ref_corr
 
         dphase = np.imag(dEin.electric_field * np.conj(wf_est.electric_field))
         return dphase
+    
     if phaseonly:
         costfunction = costfunction_phase
         gradient = gradient_phase
