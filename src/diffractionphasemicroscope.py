@@ -217,7 +217,8 @@ class ScalarDPM:
         return wf_in
 
 
-def make_dpm(wavelength=1e-6, grating_period=42e-6, grating_amplitude=1, grating_profile='sine',
+
+def calc_dpm(wavelength=1e-6, grating_period=42e-6, grating_amplitude=1, grating_profile='sine',
             focal_length=.05, extent_pupilgrid=3000e-6,
             factor_spatialfilter_diameter=0.6,
             gamma=4, factor_period_pixelpitch=5.88,
@@ -225,9 +226,8 @@ def make_dpm(wavelength=1e-6, grating_period=42e-6, grating_amplitude=1, grating
             pinhole_location='center'
             ):
     '''
-    Returns a PolarizationDPM or ScalarDPM object
-        factor_period_pixelpitch = 5.88 -- lower values cause aliasing in the focal plane
-        factor_spatialfilter_diameter = 0.6 -- higher values cause overlap in the fourier transform of the interferogram
+    factor_period_pixelpitch = 5.88 -- lower values cause aliasing in the focal plane
+    factor_spatialfilter_diameter = 0.6 -- higher values cause overlap in the fourier transform of the interferogram
     '''
     f1, f2 = focal_length, focal_length
     pixelpitch = grating_period / factor_period_pixelpitch
@@ -243,7 +243,7 @@ def make_dpm(wavelength=1e-6, grating_period=42e-6, grating_amplitude=1, grating
     extent_focalgrid = np.array([extent_focalgrid_x, extent_focalgrid_y])
     dims_focalgrid = extent_focalgrid/pixelpitch
     dims_pupilgrid = np.array([extent_pupilgrid / pixelpitch, extent_pupilgrid / pixelpitch])
-
+    
     if pinhole_location=='center':
         hole_diameter_center = pinhole_diameter # put pinhole in the middle
         hole_diameter_side = spatialfilter_diameter
@@ -254,7 +254,30 @@ def make_dpm(wavelength=1e-6, grating_period=42e-6, grating_amplitude=1, grating
         raise ValueError (
             "pinhole_location should be either \'center\' or \'side\'"
         )
-    
+    return (dims_pupilgrid, extent_pupilgrid,
+                            dims_focalgrid, extent_focalgrid, f1, f2,
+                            grating_period, grating_amplitude, grating_profile,
+                            hole_diameter_side, hole_diameter_center, 
+                            hole_spacing, wavelength)
+
+def make_dpm(wavelength=1e-6, grating_period=42e-6, grating_amplitude=1, grating_profile='sine',
+            focal_length=.05, extent_pupilgrid=3000e-6,
+            factor_spatialfilter_diameter=0.6,
+            gamma=4, factor_period_pixelpitch=5.88,
+            polarization=False,
+            pinhole_location='center'
+            ):
+    '''
+    Returns a PolarizationDPM or ScalarDPM object
+        factor_period_pixelpitch = 5.88 -- lower values cause aliasing in the focal plane
+        factor_spatialfilter_diameter = 0.6 -- higher values cause overlap in the fourier transform of the interferogram
+    '''
+    params = calc_dpm(wavelength, grating_period, grating_amplitude, grating_profile,
+            focal_length, extent_pupilgrid, factor_spatialfilter_diameter,
+            gamma, factor_period_pixelpitch,
+            polarization,
+            pinhole_location)
+    dims_pupilgrid, extent_pupilgrid, dims_focalgrid, extent_focalgrid, f1, f2, grating_period, grating_amplitude, grating_profile, hole_diameter_side, hole_diameter_center, hole_spacing, wavelength = params
     if polarization==True:
         dpm = PolarizationDPM(dims_pupilgrid, extent_pupilgrid,
                             dims_focalgrid, extent_focalgrid, f1, f2,
