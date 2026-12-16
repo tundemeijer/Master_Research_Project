@@ -90,15 +90,16 @@ def plot_errors(x, y1, y2, xlabel, ylabel1, ylabel2, title=None, filename=None):
         plt.savefig(filename)
     plt.show()
 
-exp = -5
-rms_values = [.1, .2, .3, .4, .5]
-num_modes = 15
+rms_values = [.01, .02, .03, .04, .05]
+num_modes = 7
+use_reference=False
 
 #%%
-grating_profiles = ['sine']
-for var in tqdm(grating_profiles):
+grating_periods = [20e-6, 40e-6, 60e-6]
+grating_periods = [40e-6]
+for var in tqdm(grating_periods):
     print(var)
-    dpm = make_dpm(grating_period=80e-6, grating_profile=var)
+    dpm = make_dpm(grating_period=var)
     scan_dpm(dpm)
     suptitle, filename = get_suptitle_filename(dpm)
 
@@ -118,8 +119,18 @@ for var in tqdm(grating_profiles):
 
         wf_rec_fo = fourier_reconstruction(interferogram, dpm, show=False)
         imshow_amplitude_and_phase(wf_rec_fo, "fourier reconstruction")
-        wf_rec_nl, losshistory = nonlinear_reconstruction(referencewavefront(dpm), interferogram, dpm, method=method, show=True)
+        
+        use_reference = True
+        wf_rec_nl, losshistory = nonlinear_reconstruction(referencewavefront(dpm).electric_field, interferogram, dpm, method=method, show=True, use_reference=use_reference)
         imshow_amplitude_and_phase(wf_rec_nl, "nonlinear reconstruction")
+        np.savetxt(f"data/{today()}_nonlinear_reconstruction{"_noref"*(not use_reference)}{"_useref"*(use_reference)}_{method}_{num_modes}_zernike_modes_rms={rms_value}__{filename}.txt", complex_to_real(wf_rec_nl))
+        np.savetxt(f"data/{today()}_losshistory_nonlinear_reconstruction{"_noref"*(not use_reference)}{"_useref"*(use_reference)}_{method}_{num_modes}_zernike_modes_rms={rms_value}__{filename}.txt", losshistory)
+        
+        use_reference = False
+        wf_rec_nl, losshistory = nonlinear_reconstruction(referencewavefront(dpm).electric_field, interferogram, dpm, method=method, show=True, use_reference=use_reference)
+        imshow_amplitude_and_phase(wf_rec_nl, "nonlinear reconstruction")
+        np.savetxt(f"data/{today()}_nonlinear_reconstruction{"_noref"*(not use_reference)}{"_useref"*(use_reference)}_{method}_{num_modes}_zernike_modes_rms={rms_value}__{filename}.txt", complex_to_real(wf_rec_nl))
+        np.savetxt(f"data/{today()}_losshistory_nonlinear_reconstruction{"_noref"*(not use_reference)}{"_useref"*(use_reference)}_{method}_{num_modes}_zernike_modes_rms={rms_value}__{filename}.txt", losshistory)
 
         errors_field_fo.append(rms(wf_rec_fo.electric_field - wf_in.electric_field))
         errors_phase_fo.append(rms(wf_rec_fo.phase - wf_in.phase))
@@ -128,13 +139,14 @@ for var in tqdm(grating_profiles):
 
         np.savetxt(f"data/{today()}_wf_in_{num_modes}_zernike_modes_rms={rms_value}__{filename}.txt", complex_to_real(wf_in.electric_field))
         np.savetxt(f"data/{today()}_fourier_reconstruction_{num_modes}_zernike_modes_rms={rms_value}__{filename}.txt", complex_to_real(wf_rec_fo))
-        np.savetxt(f"data/{today()}_nonlinear_reconstruction_{method}_{num_modes}_zernike_modes_rms={rms_value}__{filename}.txt", complex_to_real(wf_rec_nl))
-        np.savetxt(f"data/{today()}_losshistory_nonlinear_reconstruction_{method}_{num_modes}_zernike_modes_rms={rms_value}__{filename}.txt", losshistory)
-    plot_errors(rms_values, errors_phase_fo, errors_phase_nl, "rms of input phase", "rms error of phase", "rms error of field")
+        # np.savetxt(f"data/{today()}_nonlinear_reconstruction{"_noref"*(not use_reference)}_{method}_{num_modes}_zernike_modes_rms={rms_value}__{filename}.txt", complex_to_real(wf_rec_nl))
+        # np.savetxt(f"data/{today()}_losshistory_nonlinear_reconstruction{"_noref"*(not use_reference)}_{method}_{num_modes}_zernike_modes_rms={rms_value}__{filename}.txt", losshistory)
+    # plot_errors(rms_values, errors_phase_fo, errors_phase_nl, "rms of input phase", "rms error of phase", "rms error of field")
 
 #%%
 # Plot from saved data
-grating_periods = [20e-6, 42e-6, 60e-6, 80e-6, 100e-6, 110e-6, 150e-6]
+grating_periods = [20e-6, 42e-6, 60e-6, 80e-6, 100e-6, 110e-6]
+grating_periods = [40e-6, 60e-6, 80e-6, 100e-6, 110e-6]
 factors = [0.4, 0.5, 0.6, 0.7, 0.8]
 focal_lengths = [.01, .03, .05, .07, .09]
 extent_pupilgrids = [2000e-6, 2500e-6, 3000e-6, 3500e-6, 4000e-6]
@@ -148,53 +160,55 @@ errors_field_fo = np.zeros((0,3))
 errors_phase_nl = np.zeros((0,3))
 errors_field_nl = np.zeros((0,3))
 date = today()
-rms_values = [.1, .2, .3, .4, .5]
+rms_values = [.01, .02, .03, .04, .05]
 i = 0 
-fn = "grating_profile"
-xlabel = "grating profile (0=binary, 1=sine)"
-for var in grating_profiles:
-    dpm = make_dpm(grating_period=80e-6, grating_profile=var) 
-    suptitle, filename = get_suptitle_filename(dpm)
-    method = 'L-BFGS-B'
+fn = "grating_period"
+xlabel = "grating period"
+for use_reference in [False]:
+    for var in grating_periods:
+        dpm = make_dpm(grating_period=var) 
+        suptitle, filename = get_suptitle_filename(dpm)
+        method = 'L-BFGS-B'
 
-    for rms_value in rms_values: 
-        wf_in = txt_to_wf(f"{date}_wf_in_{num_modes}_zernike_modes_rms={rms_value}", dpm).electric_field
-        wf_rec_fo = txt_to_wf(f"{date}_fourier_reconstruction_{num_modes}_zernike_modes_rms={rms_value}", dpm).electric_field
-        wf_rec_nl = txt_to_wf(f"{date}_nonlinear_reconstruction_{method}_{num_modes}_zernike_modes_rms={rms_value}", dpm).electric_field
-        # imshow_before_after(wf_rec_fo, wf_rec_nl)
+        for rms_value in rms_values: 
+            wf_in = txt_to_wf(f"{date}_wf_in_{num_modes}_zernike_modes_rms={rms_value}", dpm).electric_field
+            wf_rec_fo = txt_to_wf(f"{date}_fourier_reconstruction_{num_modes}_zernike_modes_rms={rms_value}", dpm).electric_field
+            wf_rec_nl = txt_to_wf(f"{date}_nonlinear_reconstruction{"_noref"*(not use_reference)}{"_useref"*(use_reference)}_{method}_{num_modes}_zernike_modes_rms={rms_value}", dpm).electric_field
+            # imshow_before_after(wf_rec_fo, wf_rec_nl)
 
-        rms_field_fo = rms(wf_rec_fo - wf_in)
-        rms_phase_fo = rms(np.angle(wf_rec_fo) - np.angle(wf_in))
-        rms_field_nl = rms(wf_rec_nl - wf_in)
-        rms_phase_nl = rms(np.angle(wf_rec_nl) - np.angle(wf_in))
-        errors_phase_fo = np.append(errors_phase_fo, [[var=='sine', np.abs(rms(np.angle(wf_rec_fo) - np.angle(wf_in))), rms_value]], axis=0)
-        errors_phase_nl = np.append(errors_phase_nl, [[var=='sine', np.abs(rms(np.angle(wf_rec_nl) - np.angle(wf_in))), rms_value]], axis=0)
-        errors_field_fo = np.append(errors_field_fo, [[var=='sine', np.abs(rms((wf_rec_fo) - (wf_in))), rms_value]], axis=0)
-        errors_field_nl = np.append(errors_field_nl, [[var=='sine', np.abs(rms((wf_rec_nl) - (wf_in))), rms_value]], axis=0)
+            rms_field_fo = rms(wf_rec_fo - wf_in)
+            rms_phase_fo = rms(np.angle(wf_rec_fo) - np.angle(wf_in))
+            rms_field_nl = rms(wf_rec_nl - wf_in)
+            rms_phase_nl = rms(np.angle(wf_rec_nl) - np.angle(wf_in))
+            errors_phase_fo = np.append(errors_phase_fo, [[var, np.abs(rms(np.angle(wf_rec_fo) - np.angle(wf_in))), rms_value]], axis=0)
+            errors_phase_nl = np.append(errors_phase_nl, [[var, np.abs(rms(np.angle(wf_rec_nl) - np.angle(wf_in))), rms_value]], axis=0)
+            errors_field_fo = np.append(errors_field_fo, [[var, np.abs(rms((wf_rec_fo) - (wf_in))), rms_value]], axis=0)
+            errors_field_nl = np.append(errors_field_nl, [[var, np.abs(rms((wf_rec_nl) - (wf_in))), rms_value]], axis=0)
 
-        i += 1
+            i += 1
 
-cmap = "winter"
+    cmap = "winter"
 
-fig, (ax1, ax2) = plt.subplots(ncols=2, figsize=(10,4), sharey=True)
-plt.subplot(1,2,1)
-plt.scatter(errors_phase_fo[:,0], errors_phase_fo[:,1], c=errors_phase_fo[:,2], cmap=cmap)
-cbar = plt.colorbar()
-cbar.set_label("rms of input phase")
-plt.xlabel(xlabel)
-plt.ylabel("reconstruction error rms [rad]")
-plt.title("Fourier reconstruction (phase)")
+    fig, (ax1, ax2) = plt.subplots(ncols=2, figsize=(10,4), sharey=True)
+    plt.subplot(1,2,1)
+    plt.scatter(errors_phase_fo[:,0], errors_phase_fo[:,1], c=errors_phase_fo[:,2], cmap=cmap)
+    cbar = plt.colorbar()
+    cbar.set_label("rms of input phase")
+    plt.xlabel(xlabel)
+    plt.ylabel("reconstruction error rms [rad]")
+    plt.title("Fourier reconstruction (phase)")
 
-plt.subplot(1,2,2)
-plt.scatter(errors_phase_nl[:,0], errors_phase_nl[:,1], c=errors_phase_nl[:,2], cmap=cmap)
-cbar = plt.colorbar()
-cbar.set_label("rms of input phase")
-plt.xlabel(xlabel)
-plt.ylabel("reconstruction error rms [rad]")
-plt.title("Nonlinear reconstruction (phase)")
-fig.suptitle(xlabel)
-plt.savefig(f"images/{today()}_reconstruction_accuracy_different_{fn}.png")
-plt.show()
+    plt.subplot(1,2,2)
+    plt.scatter(errors_phase_nl[:,0], errors_phase_nl[:,1], c=errors_phase_nl[:,2], cmap=cmap)
+    cbar = plt.colorbar()
+    cbar.set_label("rms of input phase")
+    plt.xlabel(xlabel)
+    plt.ylabel("reconstruction error rms [rad]")
+    plt.title("Nonlinear reconstruction (phase)")
+    fig.suptitle(xlabel)
+    plt.savefig(f"images/{today()}_reconstruction_accuracy_different_{fn}{"_noref"*(not use_reference)}{"_useref"*(use_reference)}.png")
+    plt.show()
+    plt.close()
 
 
 # fig = plt.figure(figsize=(10,4))
