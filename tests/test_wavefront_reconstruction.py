@@ -83,11 +83,11 @@ def test_nonlinear_reconstruction(show=False):
                         print(np.abs(rms(wf_in.electric_field - wf_rec.electric_field)))
                         print(sum(loss_history))
                         if phaseonly:
-                            assert abs(np.abs(rms(wf_in.electric_field - wf_rec.electric_field)) - 0.5191916715727417) < 1e-15
-                            assert abs(sum(loss_history) - 2466.5693672040343) < 1e-15
+                            assert abs(np.abs(rms(wf_in.electric_field - wf_rec.electric_field)) - 0.30911892773381483) < 1e-15
+                            assert abs(sum(loss_history) - 525.5996818777339) < 1e-15
                         else:
-                            assert abs(np.abs(rms(wf_in.electric_field - wf_rec.electric_field)) - 0.16237233928353584) < 1e-15
-                            assert abs(sum(loss_history) - 498.80885878710006) < 1e-15
+                            assert abs(np.abs(rms(wf_in.electric_field - wf_rec.electric_field)) - 0.4195095580225193) < 1e-15
+                            assert abs(sum(loss_history) - 515.4334355792041) < 1e-15
             
                 if method == 'L-BFGS-B':
                     # If these fail, something has changed in the reconstruction
@@ -97,11 +97,11 @@ def test_nonlinear_reconstruction(show=False):
                         print(np.abs(rms(wf_in.electric_field - wf_rec.electric_field)))
                         print(sum(loss_history))
                         if phaseonly:
-                            assert abs(np.abs(rms(wf_in.electric_field - wf_rec.electric_field)) - 0.5191916715726979) < 1e-15 
-                            assert abs(sum(loss_history) - 0) < 1e-15 
+                            assert abs(np.abs(rms(wf_in.electric_field - wf_rec.electric_field)) - 0.34535414206697873) < 1e-15 
+                            assert abs(sum(loss_history) - 525.0684963333756) < 1e-15
                         else:
-                            assert abs(np.abs(rms(wf_in.electric_field - wf_rec.electric_field)) - 0.1799139253296852) < 1e-15 
-                            assert abs(sum(loss_history) - 514.6152519767259) < 1e-15 
+                            assert abs(np.abs(rms(wf_in.electric_field - wf_rec.electric_field)) - 0.42578941140527016) < 1e-15 
+                            assert abs(sum(loss_history) - 447.7841528244076) < 1e-15 
 
 
 if __name__ == "__main__":

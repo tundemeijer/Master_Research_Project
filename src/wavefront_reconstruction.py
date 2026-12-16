@@ -138,12 +138,12 @@ def nonlinear_reconstruction(initial_guess, measurement, dpm, method='L-BFGS-B',
         ref_corr = ref_in.electric_field / ref_back.electric_field
         ref_corr = make_mean_phase_0(ref_corr, dpm) # !!!
     else:
-        ref_corr = 1#referencewavefront(dpm).electric_field
+        ref_corr = 1
 
     def costfunction_field(guess):
         guess = fun_real_to_complex(guess)
         guess = hc.Wavefront(hc.Field(guess, dpm.pupil_grid), dpm.wavelength)
-        guess = make_mean_phase_0(guess, dpm) # !!!
+        # guess = make_mean_phase_0(guess, dpm) # !!!
         Eout = dpm.forward(guess).electric_field
         I = np.abs(Eout)**2
         J = weights * (measurement - I)**2
@@ -161,30 +161,30 @@ def nonlinear_reconstruction(initial_guess, measurement, dpm, method='L-BFGS-B',
     def gradient_field(guess):
         guess = fun_real_to_complex(guess)
         guess = hc.Wavefront(hc.Field(guess, dpm.pupil_grid), dpm.wavelength)
-        guess = make_mean_phase_0(guess, dpm) # !!!
+        # guess = make_mean_phase_0(guess, dpm) # !!!
         Eout = dpm.forward(guess).electric_field
-        Eout = make_mean_phase_0(Eout, dpm) # !!!
+        # Eout = make_mean_phase_0(Eout, dpm) # !!!
         I = np.abs(Eout)**2
         dI = -2 * weights * (measurement - I) # Gradient of cost function
         dEout = 2 * dI * Eout # Gradient of output electric field
         dEin = dpm.backward(hc.Wavefront(dEout, dpm.wavelength)).electric_field # Gradient of input electric field
         dEin *= dpm.aperture
-        dEin = make_mean_phase_0(dEin, dpm) # !!!
+        # dEin = make_mean_phase_0(dEin, dpm) # !!!
         return fun_complex_to_real(dEin * ref_corr)
     
     def gradient_phase(guess):
         phase_est = guess
 
         wf_est = hc.Wavefront(amplitude * np.exp(1j * phase_est), dpm.wavelength)
-        wf_est = make_mean_phase_0(wf_est, dpm) # !!!
+        # wf_est = make_mean_phase_0(wf_est, dpm) # !!!
         wf_est_out = dpm.forward(wf_est)
-        wf_est_out = make_mean_phase_0(wf_est_out, dpm) # !!!
+        # wf_est_out = make_mean_phase_0(wf_est_out, dpm) # !!!
 
         dI = 2 * weights * (wf_est_out.intensity - measurement)
         dEout = hc.Wavefront(2 * dI * wf_est_out.electric_field, dpm.wavelength)
         dEin = dpm.backward(dEout)
         dEin.electric_field *= dpm.aperture
-        dEin = make_mean_phase_0(dEin, dpm) # !!!
+        # dEin = make_mean_phase_0(dEin, dpm) # !!!
         dEin.electric_field *= ref_corr
 
         dphase = np.imag(dEin.electric_field * np.conj(wf_est.electric_field))
