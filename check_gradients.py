@@ -7,49 +7,6 @@ from functions import *
 from plotting_functions import *
 from wavefront_reconstruction import *
 
-
-def calc_dpm(wavelength=1e-6, grating_period=42e-6, grating_amplitude=1, grating_profile='sine',
-            focal_length=.05, extent_pupilgrid=3000e-6,
-            factor_spatialfilter_diameter=0.6,
-            gamma=4, factor_period_pixelpitch=5.88,
-            polarization=False,
-            pinhole_location='center'
-            ):
-    '''
-    Returns a PolarizationDPM or ScalarDPM object
-        factor_period_pixelpitch = 5.88 -- lower values cause aliasing in the focal plane
-        factor_spatialfilter_diameter = 0.6 -- higher values cause overlap in the fourier transform of the interferogram
-    '''
-    f1, f2 = focal_length, focal_length
-    pixelpitch = grating_period / factor_period_pixelpitch
-
-    camera_diagonal = np.sqrt(2*extent_pupilgrid**2)
-    pinhole_diameter = 2.44 * wavelength * f2 / (gamma * camera_diagonal)
-    
-    hole_spacing = wavelength * f1 / grating_period
-    spatialfilter_diameter = hole_spacing * factor_spatialfilter_diameter
-
-    extent_focalgrid_y = 2*hole_spacing + 1.5*spatialfilter_diameter
-    extent_focalgrid_x = extent_focalgrid_y #spatialfilter_diameter*1.5
-    extent_focalgrid = np.array([extent_focalgrid_x, extent_focalgrid_y])
-    dims_focalgrid = extent_focalgrid/pixelpitch
-    dims_pupilgrid = np.array([extent_pupilgrid / pixelpitch, extent_pupilgrid / pixelpitch])
-    
-    if pinhole_location=='center':
-        hole_diameter_center = pinhole_diameter # put pinhole in the middle
-        hole_diameter_side = spatialfilter_diameter
-    elif pinhole_location=='side':
-        hole_diameter_center = spatialfilter_diameter # put pinhole in the middle
-        hole_diameter_side = pinhole_diameter
-    else:
-        raise ValueError (
-            "pinhole_location should be either \'center\' or \'side\'"
-        )
-    return (dims_pupilgrid, extent_pupilgrid,
-                            dims_focalgrid, extent_focalgrid, f1, f2,
-                            grating_period, grating_amplitude, grating_profile,
-                            hole_diameter_side, hole_diameter_center, 
-                            hole_spacing, wavelength)
 params = calc_dpm(grating_period=50e-6)
 dims_pupilgrid, extent_pupilgrid, dims_focalgrid, extent_focalgrid, f1, f2, grating_period, grating_amplitude, grating_profile, hole_diameter_side, hole_diameter_center, hole_spacing, wavelength = params
 
@@ -58,7 +15,6 @@ dim, apodization = 2, np.array([[1,0],[1,1]])
 # dim, apodization = 4, np.array([[1,1,0,0],[1,1,0,0],[1,1,1,1],[1,1,1,1]])
 # dim, apodization = 5, np.array([[1,1,1,0,0],[1,1,1,0,0],[1,1,1,1,1],[1,1,1,1,1],[1,1,1,1,1]])
 
-
 dpm = ScalarDPM([dim,dim], extent_pupilgrid,
                 [dim,dim], extent_focalgrid, f1, f2,
                 grating_period, grating_amplitude, grating_profile,
@@ -66,7 +22,6 @@ dpm = ScalarDPM([dim,dim], extent_pupilgrid,
                 hole_spacing, wavelength,
                 oversampling=1)
 dpm.holes = hc.Apodizer(apodization.flatten())
-
 
 
 use_reference = False
@@ -93,6 +48,9 @@ def costfunction_phase(guess):
     return J
 
 def gradient_phase(guess):
+    # Tussendoor de fase 0 maken, maakt het verschil tussen analytical en 
+    # numerical gradient alleen maar slechter
+    # Vermenigvuldigen met de aperture maakt het verschil niet groter of kleiner
     phase_est = guess
 
     wf_est = hc.Wavefront(amplitude * np.exp(1j * phase_est), dpm.wavelength)
@@ -103,7 +61,7 @@ def gradient_phase(guess):
     dI = 2 * weights * (wf_est_out.intensity - measurement)
     dEout = hc.Wavefront(2 * dI * wf_est_out.electric_field, dpm.wavelength)
     dEin = dpm.backward(dEout)
-    # dEin.electric_field *= dpm.aperture
+    dEin.electric_field *= dpm.aperture
     # dEin = make_mean_phase_0(dEin, dpm) # !!!
     dEin.electric_field *= ref_corr
 
@@ -117,30 +75,28 @@ def centraldifference(fun, theta0, dtheta):
 amplitude = dpm.aperture
 weights = 1
 
-ptv = 0.01
+ptv = 0.1
 theta = hc.Field((np.random.rand(dim*dim) - .5)*ptv, dpm.pupil_grid)
 theta = hc.Field(np.zeros(dim*dim), dpm.pupil_grid)
 # theta = hc.Field([.7, .1, -.2, -.5], dpm.pupil_grid)
+print("real field:", theta)
 
 wf_in = hc.Wavefront(amplitude * np.exp(1j*theta), dpm.wavelength)
 wf_out = dpm.forward(wf_in)
-# imshow_amplitude_and_phase(wf_in, "wf_in")
-# imshow_amplitude_and_phase(wf_out, "wf_out")
 measurement = wf_out.intensity
-
 
 costfunction = costfunction_phase
 gradient = gradient_phase
 
-dtheta = 1e-4
+# Confirm that the difference scales with h**2
+dthetas = np.linspace(1e-4, 1e-2, 50)
+# dthetas = np.linspace(3e-6, 5e-5, 50)
 
-differences = np.empty((0,dim*dim))
 grads_num = np.empty((0,dim*dim))
 grads_ana = np.empty((0,dim*dim))
-nsamples = 10000
-for j in tqdm(range(nsamples)):
-    theta0 = hc.Field(np.random.rand(dim*dim), dpm.pupil_grid)
-
+theta0 = hc.Field(np.random.rand(dim*dim), dpm.pupil_grid)
+theta0 = hc.Field([.7, .1, -.2, -.5], dpm.pupil_grid)
+for dtheta in tqdm(dthetas):
     grad_num = np.zeros(dim*dim)
     for i in range(dim*dim):
         arr = np.zeros(dim*dim)
@@ -148,24 +104,96 @@ for j in tqdm(range(nsamples)):
         grad_num[i] = centraldifference(costfunction, theta0, arr)
     grads_ana = np.append(grads_ana, [gradient(theta0)], axis=0)
     grads_num = np.append(grads_num, [grad_num], axis=0)
-
 differences = grads_num - grads_ana
+relative_error = differences / grads_ana
 
-# nplot = 50
-# for i in range(dim*dim):
-#     plt.plot(differences[:nplot,i], '.')
+for i in range(dim*dim):
+    c = np.mean(np.abs(relative_error[-5:,i])/dthetas[-5:]**2)
+    plt.plot(dthetas, c*dthetas**2, 'k')
+    plt.plot(dthetas, np.abs(relative_error[:,i]), '.', label=f"pixel {i}")
+plt.plot(dthetas[0],np.abs(relative_error[0,0]),'k',label=r"fitted $c*\Delta\theta^2$")
+plt.legend()
+plt.ylabel("relative error")
+plt.xlabel(r"step size $\Delta\theta$")
+plt.title("relative error between numerical gradient and analytical gradient\n"+r"$\theta = $"+str(theta)+r", $\theta_0 = $"+str(theta0))
+plt.savefig(f"images/{today()}_check_gradients_scale_with_stepsize_too_small.png")
+plt.show()
+
+
+# Check the spread in differences
+dtheta = 1e-4
+
+grads_num = np.empty((0,dim*dim))
+grads_ana = np.empty((0,dim*dim))
+nsamples = 100
+for j in tqdm(range(nsamples)):
+    theta0 = hc.Field(np.random.rand(dim*dim), dpm.pupil_grid)
+    # theta0 = hc.Field([.7, .1, -.2, -.5], dpm.pupil_grid)
+    grad_num = np.zeros(dim*dim)
+    for i in range(dim*dim):
+        arr = np.zeros(dim*dim)
+        arr[i] = dtheta
+        grad_num[i] = centraldifference(costfunction, theta0, arr)
+    grads_ana = np.append(grads_ana, [gradient(theta0)], axis=0)
+    grads_num = np.append(grads_num, [grad_num], axis=0)
+differences = grads_num - grads_ana
+relative_error = differences / grads_ana
+
+nplot = nsamples
+for i in range(dim*dim):
+    plt.plot(relative_error[:nplot, i], '.', label=f"pixel {i}")
+plt.legend()
+plt.ylabel("relative error")
+plt.xlabel("")
+plt.title("relative error between numerical gradient and analytical gradient")
+plt.show()
+# print("grads_ana:", np.mean(grads_ana),"+/-", np.std(grads_ana))
+# print("grads_num:", np.mean(grads_num),"+/-", np.std(grads_num))
+# print("differences:", np.mean(differences),"+/-", np.std(differences))
+
+print("relative_error:", np.mean(np.abs(relative_error)),"+/-", np.std(relative_error))
+
+
+
+#%%
+
+
+def testfun(x):
+    return x**4 * np.sin(x)
+    # return np.sin(x)
+    return x**3
+def testfun_grad(x):
+    return x**3 * (x * np.cos(x) + 4 * np.sin(x))
+    # return np.cos(x)
+    return 3*x**2
+
+N = 100
+x = np.linspace(0,10,N)
+dx = 0.001
+
+# grad_ana = testfun_grad(x)
+# grad_num = centraldifference(testfun, x, dx)
+# plt.plot(x, testfun(x), label="function")
+# plt.plot(x, grad_ana, label="analytical derivative")
+# plt.plot(x, grad_num, label="numerical derivative")
+# plt.legend()
 # plt.show()
-
-print("grads_ana:", np.mean(grads_ana),"+/-", np.std(grads_ana))
-print("grads_num:", np.mean(grads_num),"+/-", np.std(grads_num))
-print("differences:", np.mean(differences),"+/-", np.std(differences))
-
+# print(np.mean(grad_ana - grad_num), np.std(grad_ana - grad_num))
+# print("expected big O:", dx**2)
+# print("M =", (grad_ana - grad_num) / dx**2)
 
 
-
-
-
-
+x = 6
+h = np.log10(np.logspace(1e-5, 1e-2, 50))
+f = centraldifference(testfun, x, h) - testfun_grad(x)
+g = h**2
+c = 1e8
+plt.loglog(h, np.abs(f), label="|f(x)|")
+# plt.plot(h, g, label="g")
+plt.plot(h, c*g, label=f"{c}*g")
+plt.legend()
+plt.xlabel("h")
+plt.show()
 
 #%%
 
